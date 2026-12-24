@@ -77,6 +77,7 @@ export function hurtPlayer(w, amount, by) {
     p.hp -= dmg;
     p.inv = HIT_INV;
     w.stats.taken += dmg;
+    w.streak.n = 0;
     emit(w, 'hurt', p.x, p.y, dmg);
     if (p.hp <= 0) {
         if (p.revives > 0) {

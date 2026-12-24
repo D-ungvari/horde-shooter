@@ -26,7 +26,8 @@ function trigger(w, id, e, delay) {
 function count(w, id, x, y) {
     w.stats.reactions++;
     w.chain.n++;
-    w.chain.t = CHAIN_WINDOW;
+    // Long chains must keep up a faster pace, or a strong build would never drop one.
+    w.chain.t = CHAIN_WINDOW / (1 + w.chain.n / 100);
     if (!w.found.has(id)) {
         w.found.add(id);
         emit(w, 'discover', x, y, id);

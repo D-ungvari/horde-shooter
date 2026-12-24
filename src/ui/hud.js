@@ -21,7 +21,7 @@ export class Hud {
             e.boss = h('div.boss', { hidden: true }, e.bossName = h('b'), e.bossTitle = h('span'), h('div', e.bossHp = h('i'))),
             h('div.tally', h('p', e.kills = h('b'), ' kills'), h('p.gold', icon('coin'), e.gold = h('b')), e.map = h('canvas', { width: MAP * 2, height: MAP * 2 })),
             e.chain = h('div.chain', { hidden: true }, e.chainN = h('b'), e.chainL = h('span', 'chain')),
-            e.streak = h('div.streak', { hidden: true }, e.streakN = h('b'), ' kill streak'),
+            e.streak = h('div.streak', { hidden: true }, e.streakN = h('b'), ' kills untouched'),
             e.banner = h('div.banner', { hidden: true }),
             e.found = h('div.found', { hidden: true }),
             e.pause = h('button.pausebtn', { 'aria-label': 'Pause', onclick: () => app.pause() }, h('i'), h('i')),

@@ -159,7 +159,7 @@ export class Fx {
         react(ev) {
             const id = ev.a, col = REACTIONS[id].color, r = ev.b;
             if (r > 0) this.ring(ev.x, ev.y, r, col, 0.3, 4);
-            if (id === 'steam') { this.burst(ev.x, ev.y, 9, 150, 13, 0.75, '#e8f4fb', { drag: 3, grow: 22, g: -60 }); this.light(ev.x, ev.y, 190, 0.3, '#ffffff'); }
+            if (id === 'steam') { this.burst(ev.x, ev.y, 3, 150, 7, 0.5, '#a9bfd4', { drag: 3, grow: 18, g: -60, add: false }); this.light(ev.x, ev.y, 190, 0.3, '#ffffff'); }
             else if (id === 'shatter') for (let i = this.n(8); i > 0; i--) { const a = R() * TAU; this.push({ k: 'shard', x: ev.x, y: ev.y, a, s: rr(170, 340), rot: R() * TAU, r: rr(5, 10), t: 0, max: rr(0.25, 0.42) }); }
             else if (id === 'toxicfire') { this.burst(ev.x, ev.y, 9, 240, 6, 0.5, '#c6ff3a', { drag: 4 }); this.burst(ev.x, ev.y, 6, 170, 7, 0.45, '#ff8a2a', { drag: 4 }); this.light(ev.x, ev.y, 190, 0.3, '#c6e83a'); }
             else if (id === 'outbreak') this.burst(ev.x, ev.y, 8, 170, 5, 0.6, '#8df25a', { drag: 3, g: -40 });

@@ -276,7 +276,7 @@ export class Screens {
     summary(w, r) {
         const { app } = this, p = w.player, dmg = Object.entries(w.stats.damage).sort((a, b) => b[1] - a[1]);
         const total = dmg.reduce((s, d) => s + d[1], 0) || 1, top = dmg.slice(0, 8), max = top[0]?.[1] || 1;
-        const facts = [['Time', formatTime(w.time)], ['Kills', num(p.kills)], ['Level', p.level], ['Bosses', w.stats.bosses], ['Longest chain', num(w.chain.best)], ['Best streak', num(w.streak.best)]];
+        const facts = [['Time', formatTime(w.time)], ['Kills', num(p.kills)], ['Level', p.level], ['Bosses', w.stats.bosses], ['Longest chain', num(w.chain.best)], ['Kills untouched', num(w.streak.best)]];
         this.show(w.won ? 'summary won' : 'summary', [
             h('h2', w.won ? 'Victory' : w.dead ? 'You died' : 'Run ended'),
             h('p.cause', w.won ? `${HEROES[p.hero].name} outlasted ${w.biome.name}` : w.dead ? `Killed by ${killerName(w.stats.killedBy)}` : 'You walked away', r.record && h('b', ' New best time')),

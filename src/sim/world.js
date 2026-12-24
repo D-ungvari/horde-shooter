@@ -49,7 +49,7 @@ export function createWorld({ biome = 'graveyard', hero = 'gunner', seed = 1, me
         beams: [],          // rebuilt each tick by beam weapons, read by the renderer
         queue: [],          // delayed reactions, so cascades ripple outward
         chain: { n: 0, t: 0, best: 0 },
-        streak: { n: 0, t: 0, best: 0 },
+        streak: { n: 0, best: 0 } /* kills since last taking damage */,
         nextUid: 1,
         boss: null,
         pendingLevels: 0, pendingChests: 0,
@@ -114,8 +114,6 @@ export function step(w, input) {
     updateBolts(w, dt);
     updateGems(w, dt);
     updatePickups(w, dt);
-
-    if (w.streak.t > 0 && (w.streak.t -= dt) <= 0) w.streak.n = 0;
 }
 
 /** Everything needed to resume a run. Enemies are not stored; the horde refills. */

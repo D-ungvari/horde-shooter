@@ -91,7 +91,7 @@ export function openChest(w) {
         applyChoice(w, c);
         rewards.push(c);
     }
-    const gold = Math.round((12 + w.minutes * 3) * n * p.greed);
+    const gold = Math.round((7 + w.minutes) * n * p.greed);
     p.gold += gold;
     return { rewards, gold };
 }

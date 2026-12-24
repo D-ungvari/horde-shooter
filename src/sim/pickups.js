@@ -16,7 +16,7 @@ export function dropLoot(w, e) {
     if (def.prop) { spawnPickup(w, rng.weighted(URN_LOOT), e.x, e.y, 5); return; }
     if (def.boss) {
         for (let i = 0; i < 14; i++) spawnGem(w, e.x, e.y, Math.ceil(def.xp / 14 * (1 + w.minutes * 0.25)), 260);
-        for (let i = 0; i < 10; i++) spawnPickup(w, 'coin', e.x + rng.range(-70, 70), e.y + rng.range(-70, 70), 8);
+        for (let i = 0; i < 10; i++) spawnPickup(w, 'coin', e.x + rng.range(-70, 70), e.y + rng.range(-70, 70), 5);
         spawnPickup(w, 'chest', e.x, e.y, 3);
         spawnPickup(w, 'heal', e.x + 40, e.y);
         return;
@@ -24,8 +24,8 @@ export function dropLoot(w, e) {
     if (def.xp) spawnGem(w, e.x, e.y, def.xp * (e.elite ? 12 : 1), e.elite ? 120 : 60);
     if (e.elite) {
         spawnPickup(w, 'chest', e.x, e.y, 1);
-        for (let i = 0; i < 3; i++) spawnPickup(w, 'coin', e.x + rng.range(-30, 30), e.y + rng.range(-30, 30), 4);
-    } else if (rng.next() < 0.011) spawnPickup(w, 'coin', e.x, e.y, 2);
+        for (let i = 0; i < 2; i++) spawnPickup(w, 'coin', e.x + rng.range(-30, 30), e.y + rng.range(-30, 30), 3);
+    } else if (rng.next() < 0.004) spawnPickup(w, 'coin', e.x, e.y, 2);
     else if (rng.next() < 0.0011) spawnPickup(w, rng.weighted(URN_LOOT), e.x, e.y, 3);
 }
 

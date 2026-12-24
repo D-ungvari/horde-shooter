@@ -177,11 +177,9 @@ export class Renderer {
             if (this.sees(e.dx, e.dy, e.r * 2.4)) { e.sort = e.dy + e.r; order.push(e); }
         }
         order.sort(bySort);
-        c.fillStyle = '#0c0514'; c.globalAlpha = 0.32;
-        c.beginPath();
-        for (const e of order) { const r = e.r * 0.9; c.moveTo(e.dx + r, e.dy + e.r * 1.05); c.ellipse(e.dx, e.dy + e.r * 1.05, r, r * 0.38, 0, 0, TAU); }
-        c.moveTo(px + 12, py + 16); c.ellipse(px, py + 16, 12, 4.6, 0, 0, TAU);
-        c.fill(); c.globalAlpha = 1;
+        const sh = SHADOW().img;
+        for (const e of order) { const r = e.r * 0.95; c.drawImage(sh, e.dx - r, e.dy + e.r * 1.05 - r * 0.4, r * 2, r * 0.8); }
+        c.drawImage(sh, px - 13, py + 11, 26, 10);
 
         let drawn = false;
         for (const e of order) {
@@ -412,6 +410,7 @@ function blit(c, s, x, y, rot, k) { const z = s.size * k; c.save(); c.translate(
 
 const GEMC = [['#4dffb0', 13], ['#4dc9ff', 16], ['#c67dff', 20], ['#ffcf4a', 25]];
 const GEM = (t) => shape('gem' + t, GEMC[t][1] + 8, (c) => { const s = GEMC[t][1] / 2, k = GEMC[t][0]; poly(c, [0, -s, s * 0.7, 0, 0, s, -s * 0.7, 0], k); poly(c, [0, -s, 0, s, -s * 0.7, 0], light(k, 0.55)); }, { shade: 0.4 });
+const SHADOW = () => shape('shadow', 24, (c) => { c.globalAlpha = 0.34; ell(c, 0, 0, 12, 12, '#0c0514'); }, { raw: true });
 const SAW = (k) => shape('saw' + k, 36, (c) => { const p = []; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, r = i % 2 ? 10 : 15; p.push(Math.cos(a) * r, Math.sin(a) * r); } poly(c, p, k); ell(c, 0, 0, 5, 5, '#535a72'); ell(c, 0, 0, 2, 2, '#fff'); });
 const BOOMERANG = (k) => shape('boom' + k, 44, (c) => { line(c, [-11, 9, 0, -8, 11, 9], k, 8); line(c, [-10, 7, 0, -8, 10, 7], light(k, 0.5), 2.4); });
 const CHAKRAM = (k) => shape('chak' + k, 46, (c) => { for (let i = 0; i < 6; i++) { c.save(); c.rotate(i / 6 * TAU); poly(c, [8, -4, 19, 2, 9, 5], light(k, 0.4)); c.restore(); } c.beginPath(); c.arc(0, 0, 10, 0, TAU); c.strokeStyle = k; c.lineWidth = 5; c.stroke(); });

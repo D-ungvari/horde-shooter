@@ -64,7 +64,7 @@ const learn = (list, items) => { for (const i of items) if (!list.includes(i)) l
 
 /** Bank a finished run. Returns what the player earned. */
 export function bankRun(p, w) {
-    const gold = Math.round(w.player.gold + (w.player.kills * 0.012 + w.minutes * 9 + w.stats.bosses * 25) * w.player.greed + (w.won ? 250 : 0));
+    const gold = Math.round(w.player.gold + (w.player.kills * 0.005 + w.minutes * 9 + w.stats.bosses * 25) * w.player.greed + (w.won ? 250 : 0));
     p.gold += gold;
     p.runs++;
     const b = p.best;

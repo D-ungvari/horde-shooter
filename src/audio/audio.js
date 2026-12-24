@@ -29,7 +29,7 @@ export class Audio {
     applySettings() {
         if (!this.ctx) return;
         this.sfx.gain.value = this.settings.sfx * 0.75;
-        this.bus.gain.value = this.settings.music * 0.5;
+        this.bus.gain.value = this.settings.music * 0.9;
     }
 
     /** Rate limit per sound so a thousand kills do not become white noise. */

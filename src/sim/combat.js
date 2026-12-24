@@ -97,7 +97,6 @@ export function kill(w, e, src) {
     }
     p.kills++;
     w.streak.n++;
-    w.streak.t = 2.2;
     if (w.streak.n > w.streak.best) w.streak.best = w.streak.n;
     if (p.killHeal && p.kills % p.killHeal === 0) healPlayer(w, 1, true);
     emit(w, 'kill', e.x, e.y, e, Math.atan2(e.ky, e.kx), Math.hypot(e.kx, e.ky), src);
