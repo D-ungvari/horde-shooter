@@ -7,12 +7,12 @@ export const RUN_MINUTES = 15;
 
 export const CURVE = [
     { m: 0,    alive: 9, rate: 2, mix: { shambler: 1 } },
-    { m: 0.5,  alive: 24, rate: 4, mix: { shambler: 3, runner: 1 } },
-    { m: 1,    alive: 44, rate: 6, mix: { shambler: 3, runner: 1.5, bat: 1 } },
-    { m: 2,    alive: 85, rate: 11, mix: { shambler: 3, runner: 2, bat: 1.5, swarmer: 2 } },
-    { m: 3,    alive: 115, rate: 14, mix: { shambler: 4, runner: 2, bat: 1, spitter: 0.4, brute: 0.25 } },
-    { m: 4,    alive: 165, rate: 20, mix: { shambler: 4, runner: 2.5, swarmer: 3, spitter: 0.5, brute: 0.4 } },
-    { m: 5,    alive: 215, rate: 26, mix: { shambler: 4, runner: 2, bat: 2, spitter: 0.5, brute: 0.5, special: 0.4 } },
+    { m: 0.5,  alive: 34, rate: 6, mix: { shambler: 3, runner: 1 } },
+    { m: 1,    alive: 75, rate: 11, mix: { shambler: 3, runner: 1.5, bat: 1 } },
+    { m: 2,    alive: 130, rate: 18, mix: { shambler: 3, runner: 2, bat: 1.5, swarmer: 2 } },
+    { m: 3,    alive: 165, rate: 21, mix: { shambler: 4, runner: 2, bat: 1, spitter: 0.4, brute: 0.25 } },
+    { m: 4,    alive: 200, rate: 24, mix: { shambler: 4, runner: 2.5, swarmer: 3, spitter: 0.5, brute: 0.4 } },
+    { m: 5,    alive: 235, rate: 28, mix: { shambler: 4, runner: 2, bat: 2, spitter: 0.5, brute: 0.5, special: 0.4 } },
     { m: 6,    alive: 270, rate: 33, mix: { runner: 4, swarmer: 4, brute: 0.6, exploder: 0.3, special: 0.4 } },
     { m: 7,    alive: 340, rate: 42, mix: { shambler: 5, bat: 3, brute: 0.8, spitter: 0.6, exploder: 0.4, special: 0.5 } },
     { m: 8,    alive: 420, rate: 48, mix: { shambler: 5, runner: 3, swarmer: 4, brute: 0.9, exploder: 0.7, special: 0.5 } },
