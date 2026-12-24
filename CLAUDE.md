@@ -34,4 +34,5 @@ The simulation talks to the outside only through events: `emit(w, type, x, y, a,
 ## Adding content
 - **Weapon**: entry in `data/weapons.js` with seven level steps, an evolution and the passive it needs; reuse a `pattern` or add a fire function in `sim/weapons.js`; icon in `render/icons.js`; sound in `audio/audio.js`. Tests cover it automatically.
 - **Enemy**: entry in `data/enemies.js`, AI in `sim/enemies.js` if no existing one fits, art in `render/creatures.js`, then a place in `data/waves.js` or a biome.
+- **Elite affix**: entry in `AFFIXES` in `data/enemies.js` and a handler in `affixAI` in `sim/enemies.js`. The ring, HUD explanation and codex entry follow from the data.
 - After changing numbers, run the simulator for several heroes and biomes and look at survival times and damage share.
