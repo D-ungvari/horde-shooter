@@ -110,9 +110,10 @@ export const CREATURES = {
     },
 
     bat: {
-        size: 66,
-        body(c, t) {
-            const k = col('bat'), f = S(t), y = -8 - S(t, 0.2) * 2.4;
+        size: 84,
+        pose(c, a) { c.translate(5 * a, 5 * K(a) - 4 * W(a)); about(c, -8, 0.3 * K(a) - 0.35 * W(a)); },
+        body(c, t, look, a = 0) {
+            const k = col('bat'), f = a ? W(a) * 1.3 - K(a) * 0.9 : S(t), y = -8 - S(t, 0.2) * 2.4;
             for (const s of [-1, 1]) {
                 const tipX = s * 27, tipY = y - 11 * f - 1, elX = s * 13, elY = y - 8 - 6 * f, w = new Path2D();
                 w.moveTo(s * 4, y - 3); w.quadraticCurveTo(s * 8, elY, elX, elY); w.quadraticCurveTo(s * 21, elY + 1, tipX, tipY);
@@ -135,7 +136,8 @@ export const CREATURES = {
     },
 
     swarmer: {
-        size: 36,
+        size: 56,
+        pose(c, a) { c.translate(5 * a, 0); c.scale(1 - 0.2 * W(a) + 0.22 * K(a), 1 + 0.16 * W(a) - 0.14 * K(a)); },
         body(c, t) {
             const k = '#5f7cc0', leg3 = (i, s, shade) => {
                 const w = S(t, i * 0.33 + (s > 0 ? 0.5 : 0)) * 2.4, x = -4 + i * 4;
@@ -294,8 +296,9 @@ export const CREATURES = {
     },
 
     magmite: {
-        size: 68,
-        body(c, t) {
+        size: 88,
+        pose(c, a) { c.translate(6 * a, 0); about(c, 14, 0.1 * a - 0.16 * W(a)); },
+        body(c, t, look, a = 0) {
             const rock = '#87545e', hot = '#ff7a2a';
             const seg = [[-19, 7, 5.4], [-12, 5, 7.4], [-4, 3, 9]];
             seg.forEach(([x, y, r], i) => {
@@ -308,8 +311,9 @@ export const CREATURES = {
             const b = S(t) * 1.2;
             c.translate(0, b);
             part(c, blob(0, 0, 3, -11, 12, -14, 21, -9, 23, 0, 18, 8, 7, 9), hot, { d: 4, hi: 0.6 });
-            part(c, blob(5, 3, 14, 5, 23, 2, 20, 10, 11, 12, 4, 9), dark(rock, 0.12), { d: 2.4 });
-            part(c, blob(8, 1, 16, 2.6, 22.6, 0.4, 20, 5.6, 12, 7, 8, 5), '#ffcf4a', { ink: 0.8, d: 1.4 });
+            const jaw = 0.42 * K(a) + 0.12 * W(a);
+            pivot(c, 4, 3, jaw, () => part(c, blob(5, 3, 14, 5, 23, 2, 20, 10, 11, 12, 4, 9), dark(rock, 0.12), { d: 2.4 }));
+            pivot(c, 4, 3, jaw * 0.5, () => part(c, blob(8, 1, 16, 2.6, 22.6, 0.4, 20, 5.6 + jaw * 9, 12, 7 + jaw * 5, 8, 5), '#ffcf4a', { ink: 0.8, d: 1.4 }));
             teeth(c, 9, 1.4, 22, 0.8, 4, 3, '#3a1c26'); 
             part(c, blob(-1, -1, 1, -11, 9, -16, 18, -14, 24, -6, 23, -0.4, 15, 1.4, 10, -1.6, 4, 2), rock, { d: 3.4 });
             crease(c, 7, -12, 10, -8, 8, -4, 1, dark(rock, 0.4)); 

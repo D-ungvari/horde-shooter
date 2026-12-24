@@ -6,7 +6,7 @@ import { TAU, clamp, lerp, angleDiff } from '../core/math.js';
 import { Pool } from '../core/pool.js';
 import { STATUS, REACTIONS } from '../data/reactions.js';
 import { ENEMIES } from '../data/enemies.js';
-import { glow, splat, scorch, drawNumber, FRAMES, drawCell, enemySheet } from './sprites.js';
+import { glow, splat, scorch, drawNumber, FRAMES, POSE_HALF, drawCell, enemySheet } from './sprites.js';
 import { rgba, dark } from './draw.js';
 
 const R = Math.random;
@@ -108,6 +108,7 @@ export class Fx {
                 o.sheet = enemySheet(e); o.flip = Math.abs(e.ang) > Math.PI / 2 ? 1 : 0; o.x = ev.x; o.y = ev.y;
                 const s = Math.min(ev.c, 620) * 0.9 + 60;
                 o.vx = Math.cos(ev.b) * s; o.vy = Math.sin(ev.b) * s; o.t = 0; o.max = def.boss ? 1.1 : rr(0.2, 0.3); o.s = e.r / def.r; o.frame = Math.floor(R() * FRAMES);
+                if (o.sheet.attack) { o.sheet = o.sheet.attack; o.frame = POSE_HALF - 1; } // reeling, arms thrown back
             }
             const gore = e.freeze > 0 ? '#bdeaff' : def.color;
             this.cone(ev.x, ev.y, ev.b, ev.c > 60 ? 1.7 : TAU, big ? 26 : 7, big ? 420 : 250, big ? 5 : 3.6, 0.5, gore, { drag: 4.5, add: false, g: 160 });
