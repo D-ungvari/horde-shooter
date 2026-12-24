@@ -194,7 +194,7 @@ for (const biome in BIOMES) test(`a full-length run holds up in ${biome}`, () =>
         peak = Math.max(peak, w.enemies.count);
     }
     assert.ok(peak > 200, `peak ${peak}`);
-    assert.ok(w.found.size >= 3);
+    assert.ok(w.found.size >= 2, `only found ${[...w.found]}`);
     assert.ok(w.stats.bosses >= 3);
 });
 

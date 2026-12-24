@@ -38,7 +38,9 @@ export class Hud {
         for (const k of ['banner', 'found', 'chain', 'streak', 'boss']) this.el[k].hidden = true;
         this.timers = { banner: 0, found: 0 };
         this.build = '';
-        this.banner(w.biome.name, w.biome.hazardDesc, 'intro', 4.2);
+        const first = this.app.profile.runs === 0 && w.time < 1;
+        const how = { touch: 'Drag to move. Tap with a second finger to dash.', pad: 'Left stick moves, right stick aims, A dashes. Weapons fire on their own.', mouse: 'WASD to move, mouse to aim, Space to dash. Weapons fire on their own.' }[this.app.input.device];
+        this.banner(w.biome.name, first ? how : w.biome.hazardDesc, 'intro', first ? 8 : 4.2);
     }
     set(key, v, fn) { if (this.cache[key] !== v) { this.cache[key] = v; fn(v); } }
 

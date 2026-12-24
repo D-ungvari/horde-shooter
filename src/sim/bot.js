@@ -9,14 +9,16 @@ import { rollChoices, applyChoice, openChest } from './draft.js';
 const DIRS = 16;
 const near = [];
 
+/** `skill` 1 dodges almost perfectly. Towards 0 it reacts later, misjudges and stops dashing. */
 export function createBot({ skill = 1 } = {}) {
+    const period = Math.round(4 + (1 - skill) * 26), noise = (1 - skill) * 1.1;
     let tx = 0, ty = 0, last = 0, t = 0;
     const input = { mx: 0, my: 0, aim: 0, auto: true, dash: false };
     return {
         input(w) {
             const p = w.player;
             input.dash = false;
-            if (t++ % (skill >= 1 ? 4 : 12) !== 0) return input;
+            if (t++ % period !== 0) return input;
             const look = 230;
             w.grid.query(p.x, p.y, look, near);
             // Goal: nearest worthwhile gem or pickup.
@@ -39,6 +41,7 @@ export function createBot({ skill = 1 } = {}) {
                 const ux = i === DIRS ? 0 : Math.cos(a), uy = i === DIRS ? 0 : Math.sin(a);
                 let s = gd < 700 ? ((ux * gx + uy * gy) / gl) * 0.9 : 0;
                 s += (ux * tx + uy * ty) * 0.35; // commit to a direction
+                if (noise) s += w.rng.next() * noise;
                 const fx = p.x + ux * 55, fy = p.y + uy * 55, fx2 = p.x + ux * 130, fy2 = p.y + uy * 130;
                 for (const e of near) {
                     if (e.dead || e.def.prop) continue;
@@ -68,7 +71,7 @@ export function createBot({ skill = 1 } = {}) {
             input.mx = bx; input.my = by;
             let touching = 0;
             for (const e of near) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < e.r + p.r + 22) touching++;
-            if (skill >= 1 && p.dashCdT <= 0 && (touching >= 3 || (best < -4 && touching)) && w.time - last > 0.3) { input.dash = true; last = w.time; }
+            if (skill >= 0.5 && p.dashCdT <= 0 && (touching >= 3 || (best < -4 && touching)) && w.time - last > 0.3) { input.dash = true; last = w.time; }
             return input;
         },
         /** Resolve level-ups and chests the way a reasonable player would. */

@@ -1,7 +1,7 @@
 /** Display lookups shared by the screens. */
 import { getWeaponDef, WEAPONS, EVOLUTIONS, isEvolution } from '../data/weapons.js';
 import { PASSIVES } from '../data/passives.js';
-import { REACTIONS, STATUS } from '../data/reactions.js';
+import { REACTIONS, STATUS, reactionBetween } from '../data/reactions.js';
 import { ENEMIES, BOSSES } from '../data/enemies.js';
 
 export const itemDef = (id) => getWeaponDef(id) || PASSIVES[id];
@@ -13,6 +13,18 @@ export function sourceInfo(id) {
     return { name: o ? o[0] : id[0].toUpperCase() + id.slice(1), color: o ? o[1] : '#c9bfd8', icon: null };
 }
 export const killerName = (by) => ENEMIES[by]?.name || BOSSES[by]?.name || (by && typeof by === 'object' ? by.def?.name || by.name : null) || (typeof by === 'string' ? by : 'the horde');
+
+/** Owned weapons that a new weapon would react with: [{ id, name, reaction }]. */
+export function reactionHint(id, player) {
+    const st = WEAPONS[id]?.status;
+    if (!st || !player) return null;
+    for (const it of player.weapons) {
+        const other = getWeaponDef(it.id).status;
+        const reaction = other && it.id !== id && reactionBetween(st, other);
+        if (reaction) return { id: it.id, name: getWeaponDef(it.id).name, reaction };
+    }
+    return null;
+}
 
 /** What this item evolves into, or what it helps evolve given the current weapons. */
 export function evolutionHints(id, player) {

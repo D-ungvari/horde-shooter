@@ -5,7 +5,8 @@ import { nearestEnemy } from './targeting.js';
 const DASH_TIME = 0.17;
 const DASH_SPEED = 4.3;
 const DASH_INV = 0.30;
-const HIT_INV = 0.5;
+const MAX_HIT = 0.45;
+const HIT_INV = 0.65;
 
 export function updatePlayer(w, input, dt) {
     const p = w.player;
@@ -71,7 +72,8 @@ export function healPlayer(w, amount, quiet = false) {
 export function hurtPlayer(w, amount, by) {
     const p = w.player;
     if (p.inv > 0 || w.dead || amount <= 0) return false;
-    const dmg = Math.max(1, amount * (1 - p.armor));
+    // No single hit may take more than this share of max HP: deaths should be a sequence of mistakes.
+    const dmg = Math.min(p.maxHp * MAX_HIT, Math.max(1, amount * (1 - p.armor)));
     p.hp -= dmg;
     p.inv = HIT_INV;
     w.stats.taken += dmg;

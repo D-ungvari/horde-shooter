@@ -16,3 +16,13 @@ export const REACTIONS = {
     shatter:   { name: 'Shatter',         a: 'freeze', b: 'kill',   color: '#d4f3ff', dmg: 24, radius: 76,  desc: 'A frozen enemy dies and bursts into shards. This can chain.' },
     outbreak:  { name: 'Plague Burst',    a: 'poison', b: 'kill',   color: '#8df25a', dmg: 0,  radius: 82,  desc: 'A poisoned enemy dies and infects everything nearby.' },
 };
+
+/** The reaction two different statuses cause when they meet, or null. */
+export function reactionBetween(a, b) {
+    for (const id in REACTIONS) {
+        const r = REACTIONS[id];
+        if ((r.a === a && r.b === b) || (r.a === b && r.b === a)) return id;
+    }
+    // Shock does not need a partner element, only something else that hits.
+    return a !== b && (a === 'shock' || b === 'shock') ? 'arc' : null;
+}

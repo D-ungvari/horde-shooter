@@ -8,7 +8,7 @@ import { MAX_WEAPON_LEVEL } from '../data/weapons.js';
 import { MAX_PASSIVE_LEVEL } from '../data/passives.js';
 import { rollChoices, applyChoice, openChest, banish, MAX_WEAPONS, MAX_PASSIVES } from '../sim/draft.js';
 import { h, icon, heroArt, enemyArt, pips, num, short } from './dom.js';
-import { itemDef, sourceInfo, killerName, evolutionHints, WEAPONS, EVOLUTIONS, PASSIVES, REACTIONS, STATUS } from './names.js';
+import { itemDef, sourceInfo, killerName, evolutionHints, reactionHint, WEAPONS, EVOLUTIONS, PASSIVES, REACTIONS, STATUS } from './names.js';
 
 const DRAFT_LOCK = 320; // ms before a level-up accepts input, so mashing dash cannot pick for you
 const SKIP_GOLD = 15;
@@ -209,8 +209,16 @@ export class Screens {
             h('b', d?.name || (c.id === 'heal' ? 'Field rations' : 'Loose change')),
             c.level === 1 ? h('em', 'New') : c.level ? pips(c.level, max) : evo ? h('em', `Replaces ${WEAPONS[c.from].name}`) : null,
             h('p', evo ? d.desc : c.text),
+            c.type === 'weapon' && c.level === 1 && this.reactLine(c.id, player),
             hints.map((x) => h(x.have ? 'span.hint.have' : 'span.hint', icon(x.need), x.have ? `Evolves with your ${x.needName}` : `Evolves with ${x.needName}`)),
             h('kbd', i + 1));
+    }
+
+    reactLine(id, player) {
+        const r = reactionHint(id, player);
+        if (!r) return null;
+        const w = this.app.world, known = w.found.has(r.reaction) || this.app.profile.codex.reactions.includes(r.reaction);
+        return h('span.hint.react', { style: { '--c': REACTIONS[r.reaction].color } }, icon(r.id), `Reacts with your ${r.name}${known ? `: ${REACTIONS[r.reaction].name}` : ''}`);
     }
 
     loadout(p) {

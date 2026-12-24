@@ -1,58 +1,37 @@
 # Horde Shooter
 
-Roguelike survival shooter (Vampire Survivors-style) — vanilla JS, Canvas 2D.
+Survival shooter (Vampire Survivors-style). Vanilla JS ES modules, Canvas 2D, Web Audio. No build step, no dependencies.
 
-## Tech Stack
-- Vanilla JavaScript (ES modules)
-- HTML5 Canvas 2D
-- Procedural audio (Web Audio API)
-- No build step, no framework, no dependencies
+## Commands
+- Run: `npx serve .` and open the page. Add `?debug` to expose the app as `window.app`.
+- Test: `npm test` (Node 22+). CI runs this and blocks the deploy if it fails.
+- Balance: `npm run sim -- [runs] [biome] [hero] [skill] [god] [meta]` plays headless games with the bot.
 
-## How to Run
-Open `index.html` in a browser, or serve with any static file server:
-```bash
-npx serve .
-```
+## Architecture
+Dependencies point one way: `main` → `ui`, `render`, `audio`, `platform` → `sim` → `data`, `core`.
 
-## How to Test
-No test suite currently. Manual testing in browser.
+| Folder | What lives there |
+|---|---|
+| `src/core/` | Maths, seeded RNG, object pool, spatial hash |
+| `src/data/` | Pure definitions: weapons, evolutions, passives, heroes, enemies, biomes, waves, reactions, shop |
+| `src/sim/` | The game itself. Fixed 60 Hz `step(world, input)`. No DOM, no `Math.random`, no clock |
+| `src/render/` | Sprite baking, creatures, scenery, icons, effects, lighting, the renderer |
+| `src/audio/` | Synthesised effects and the generative score |
+| `src/ui/` | HUD and menus, as DOM elements |
+| `src/platform/` | Input devices and localStorage |
+| `src/main.js` | The loop, screen flow, saving |
 
-## Key Files
-| File | Purpose |
-|------|---------|
-| `js/main.js` | Entry point, game loop |
-| `js/game.js` | Game state, initialization, update/render orchestration |
-| `js/player.js` | Player entity, movement, stats |
-| `js/enemy.js` | Enemy update, AI, collision |
-| `js/enemyData.js` | Enemy type definitions (stats, appearance) |
-| `js/weapons.js` | Weapon firing logic |
-| `js/weaponData.js` | Weapon/evolution/passive definitions |
-| `js/projectile.js` | Projectile update, collision detection |
-| `js/renderer.js` | Drawing enemies, player, projectiles, UI |
-| `js/effects.js` | Particles, damage numbers, screen effects |
-| `js/spawner.js` | Enemy spawn logic, wave management |
-| `js/physics.js` | Spatial hash, collision helpers |
-| `js/camera.js` | Camera follow, world-to-screen transforms |
-| `js/objectPool.js` | Object pool for perf (enemies, projectiles, particles, gems) |
-| `js/constants.js` | Game constants, pool sizes |
-| `js/audio.js` | Procedural sound generation |
-| `js/input.js` | Keyboard + mouse input |
-| `js/save.js` | LocalStorage save/load |
-| `js/levelUp.js` | Level-up choice UI |
-| `js/xp.js` | XP gem logic |
-| `js/stats.js` | Stats tracking |
-| `js/meta.js` | Meta-progression (gold, shop) |
-| `js/minimap.js` | HUD minimap |
-| `js/background.js` | Biome background rendering |
-| `js/biomes.js` | Biome definitions |
-| `js/drawLib.js` | Drawing utility functions |
-| `js/passiveData.js` | Passive upgrade definitions |
-| `js/utils.js` | Math/general utilities |
+The simulation talks to the outside only through events: `emit(w, type, x, y, a, b, c, d)` appends, and `main.js` drains the queue after every tick into effects, audio and HUD. Event objects are recycled, so copy what you need if you defer work.
 
-## Conventions
-- All game state lives in a single `game` object passed through functions
-- Object pool pattern: `acquire()` / `release()` — never `new` during gameplay
-- Spatial hash for O(1) neighbor queries (collision, AoE)
-- Procedural drawing (Canvas paths) — no external image assets
-- Procedural audio (Web Audio oscillators) — no sound files
-- ES module imports, no bundler
+## Rules that keep it working
+- `src/sim`, `src/data` and `src/core` must stay headless and deterministic. Use `w.rng`. A test enforces this.
+- All damage to enemies goes through `hurt()` and all deaths through `kill()` in `sim/combat.js`. Never subtract `hp` directly.
+- Pools are dense: iterate backwards when releasing. Enemies are only released at the start of `step()`; in between, check `e.dead`.
+- Reactions are queued, not resolved inside the hit that caused them. Keep it that way or cascades recurse.
+- Nothing draws paths per enemy. Art is baked to sheets at load in `render/sprites.js`.
+- `w.view.hw/hh` must be set by the app; spawning and culling depend on it.
+
+## Adding content
+- **Weapon**: entry in `data/weapons.js` with seven level steps, an evolution and the passive it needs; reuse a `pattern` or add a fire function in `sim/weapons.js`; icon in `render/icons.js`; sound in `audio/audio.js`. Tests cover it automatically.
+- **Enemy**: entry in `data/enemies.js`, AI in `sim/enemies.js` if no existing one fits, art in `render/creatures.js`, then a place in `data/waves.js` or a biome.
+- After changing numbers, run the simulator for several heroes and biomes and look at survival times and damage share.

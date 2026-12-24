@@ -1,5 +1,6 @@
 /** Level-up choices and chest rewards. */
 import { WEAPONS, EVOLUTIONS, getWeaponDef, isEvolution, MAX_WEAPON_LEVEL } from '../data/weapons.js';
+import { reactionBetween } from '../data/reactions.js';
 import { PASSIVES, MAX_PASSIVE_LEVEL } from '../data/passives.js';
 import { recalcStats } from './stats.js';
 import { makeWeapon } from './weapons.js';
@@ -17,6 +18,8 @@ function candidates(w) {
     const roles = new Set(p.weapons.map((i) => getWeaponDef(i.id).role || WEAPONS[EVOLUTIONS[i.id]?.from]?.role));
     const wantedPassives = new Set(p.weapons.map((i) => WEAPONS[i.id]?.needs).filter(Boolean));
 
+    const statuses = p.weapons.map((i) => getWeaponDef(i.id).status).filter(Boolean);
+
     for (const it of p.weapons) {
         const def = WEAPONS[it.id];
         if (!def) continue; // already evolved
@@ -29,7 +32,10 @@ function candidates(w) {
             if (has(p.weapons, id) || p.banned.includes(id) || has(p.weapons, WEAPONS[id].evolvesTo)) continue;
             // Early on, favour completing an arsenal; always nudge towards missing roles.
             const eager = p.weapons.length < 3 ? 6 : 3;
-            out.push({ type: 'weapon', id, level: 1, text: WEAPONS[id].desc, weight: eager * (roles.has(WEAPONS[id].role) ? 1 : 1.6) });
+            // Reactions are the heart of the game, so weapons that react with the build turn up more.
+            const st = WEAPONS[id].status;
+            const spark = !st || st === 'weak' ? 1 : !statuses.length ? 1.6 : statuses.some((s) => reactionBetween(s, st)) ? 2.4 : 1;
+            out.push({ type: 'weapon', id, level: 1, text: WEAPONS[id].desc, weight: eager * (roles.has(WEAPONS[id].role) ? 1 : 1.6) * spark });
         }
     }
     for (const id in PASSIVES) {
