@@ -1,15 +1,18 @@
 /**
- * Headless balance runs: `node tools/simulate.js [runs] [biome] [hero] [skill]`
+ * Headless balance runs: `node tools/simulate.js [runs] [biome] [hero] [skill] [god] [meta]`
+ * `god` 1 keeps the bot alive to see the whole curve; `meta` is the level of every shop upgrade.
  * Plays full games with the bot and prints survival, build and pacing data.
  */
 import { createWorld, step, isWaiting } from '../src/sim/world.js';
 import { createBot } from '../src/sim/bot.js';
+import { UPGRADES } from '../src/data/meta.js';
 import { formatTime } from '../src/core/math.js';
 
-const [runs = 6, biome = 'graveyard', hero = 'gunner', skill = 1, god = 0] = process.argv.slice(2);
+const [runs = 6, biome = 'graveyard', hero = 'gunner', skill = 1, god = 0, metaLevel = 0] = process.argv.slice(2);
+const meta = Object.fromEntries(Object.entries(UPGRADES).map(([id, u]) => [id, Math.min(u.max, +metaLevel)]));
 const totals = {};
 for (let r = 0; r < +runs; r++) {
-    const w = createWorld({ biome, hero, seed: 1000 + r });
+    const w = createWorld({ biome, hero, seed: 1000 + r, meta });
     const bot = createBot({ skill: +skill });
     const marks = [];
     let next = 2, worst = 0, sum = 0;

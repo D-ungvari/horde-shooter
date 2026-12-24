@@ -45,6 +45,7 @@ export function createBot({ skill = 1 } = {}) {
                     const d1 = Math.hypot(e.x - fx, e.y - fy) - e.r - p.r;
                     const d2 = Math.hypot(e.x - fx2, e.y - fy2) - e.r - p.r;
                     if (d1 < 75) s -= ((75 - d1) / 75) ** 2 * (e.def.boss ? 6 : e.elite ? 3 : 1.4);
+                    if (e.state === 'fuse' && d1 < e.def.blast) s -= 2.5 * (1 - d1 / e.def.blast) + 0.5;
                     if (d2 < 75) s -= ((75 - d2) / 75) ** 2 * 0.6;
                 }
                 for (let j = 0; j < w.teles.count; j++) {

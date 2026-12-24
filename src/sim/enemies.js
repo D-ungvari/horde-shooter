@@ -88,6 +88,7 @@ export function updateEnemies(w, dt) {
 
         if (d < e.r + p.r - 3 && move > 0.3) {
             let dmg = e.def.dmg * e.dmgMul;
+            if (e.def.boss && e.state !== 'charge') dmg *= 0.5; // bumping a boss hurts; its real attacks hurt more
             if (e.poison > 0) dmg *= 0.8;
             if (e.weak > 0) dmg *= 0.85;
             if (p.dashT > 0 && !e.def.boss) {
@@ -195,7 +196,7 @@ const ai = {
     bomber(w, e, dt, ux, uy, d, out) {
         if (e.state === 'fuse') {
             e.st -= dt;
-            const k = 1.75;
+            const k = 1.45;
             out.x = ux * e.speed * k; out.y = uy * e.speed * k;
             if (e.st <= 0 || d < e.r + 16) kill(w, e, 'self');
             return;

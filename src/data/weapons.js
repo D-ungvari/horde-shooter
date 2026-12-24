@@ -261,17 +261,17 @@ export const EVOLUTIONS = {
     railgun: {
         name: 'Rail Gun', from: 'pistol', kind: 'aimed', pattern: 'rail', color: '#9df3ff',
         desc: 'Instantly pierces everything to the horizon and shocks it.',
-        dmg: 95, cd: 0.62, count: 1, reach: 1100, width: 16, kb: 260, status: 'shock',
+        dmg: 84, cd: 0.62, count: 1, reach: 1100, width: 16, kb: 260, status: 'shock',
     },
     flak: {
         name: 'Flak Cannon', from: 'shotgun', kind: 'aimed', pattern: 'spread', color: '#ff7a4a',
         desc: 'Twelve pellets. Every one of them explodes.',
-        dmg: 17, cd: 0.72, count: 12, speed: 700, r: 6, life: 0.5, pierce: 0, spread: 0.85, kb: 260, area: 46, status: 'burn',
+        dmg: 21, cd: 0.72, count: 12, speed: 700, r: 6, life: 0.5, pierce: 0, spread: 0.85, kb: 260, area: 46, status: 'burn',
     },
     minigun: {
         name: 'Minigun', from: 'smg', kind: 'aimed', pattern: 'bullet', color: '#ffd23a',
         desc: 'A solid stream of lead. Splits on kills.',
-        dmg: 14, cd: 0.05, count: 1, speed: 900, r: 5, life: 0.8, pierce: 2, jitter: 0.06, kb: 60, split: 2, explosive: 12,
+        dmg: 18, cd: 0.05, count: 1, speed: 900, r: 5, life: 0.8, pierce: 2, jitter: 0.06, kb: 60, split: 2, explosive: 12,
     },
     mirv: {
         name: 'MIRV', from: 'rocket', kind: 'aimed', pattern: 'rocket', color: '#ff4a26',
@@ -286,22 +286,22 @@ export const EVOLUTIONS = {
     inferno: {
         name: 'Inferno', from: 'flamethrower', kind: 'aimed', pattern: 'flame', color: '#ff5a1a',
         desc: 'A roaring cone that leaves the ground burning.',
-        dmg: 9, cd: 0.05, count: 2, speed: 620, r: 16, life: 0.46, pierce: 12, spread: 0.42, kb: 24, status: 'burn', burnAmp: 0.35, linger: 5,
+        dmg: 12, cd: 0.05, count: 2, speed: 620, r: 16, life: 0.46, pierce: 12, spread: 0.42, kb: 24, status: 'burn', burnAmp: 0.35, linger: 5,
     },
     chakram: {
         name: 'Chakram', from: 'boomerang', kind: 'auto', pattern: 'boomerang', color: '#3dffd2',
         desc: 'A ring of blades thrown in every direction.',
-        dmg: 42, cd: 1.35, count: 6, speed: 620, r: 17, life: 1.6, pierce: 999, kb: 170, status: 'weak', grow: 0.6, radial: true,
+        dmg: 60, cd: 1.35, count: 6, speed: 620, r: 17, life: 1.6, pierce: 999, kb: 170, status: 'weak', grow: 0.6, radial: true,
     },
     guardian: {
         name: 'Guardian Ring', from: 'orbitals', kind: 'auto', pattern: 'orbit', color: '#5a9bff',
         desc: 'Eight orbs, plus a crushing pulse every two seconds.',
-        dmg: 34, cd: 0, count: 8, orbit: 112, spin: 3.9, r: 14, kb: 190, status: 'weak', surge: 0.4, block: true, pulse: 2, pulseArea: 185, pulseDmg: 48,
+        dmg: 50, cd: 0, count: 8, orbit: 112, spin: 3.9, r: 14, kb: 190, status: 'weak', surge: 0.4, block: true, pulse: 2, pulseArea: 185, pulseDmg: 80,
     },
     plague: {
         name: 'Plague', from: 'poison', kind: 'auto', pattern: 'cloud', color: '#a6ff3a',
         desc: 'Every death inside seeds another cloud.',
-        dmg: 15, cd: 1.7, area: 118, dur: 5.5, tick: 0.4, status: 'poison', slow: 0.5, spreadOnKill: 0.45,
+        dmg: 20, cd: 1.7, area: 118, dur: 5.5, tick: 0.4, status: 'poison', slow: 0.5, spreadOnKill: 0.45,
     },
     absolute: {
         name: 'Absolute Zero', from: 'frostnova', kind: 'auto', pattern: 'nova', color: '#7fd8ff',
@@ -311,22 +311,22 @@ export const EVOLUTIONS = {
     scythe: {
         name: 'Death Scythe', from: 'whip', kind: 'auto', pattern: 'sweep', color: '#c45cff',
         desc: 'Full-circle reaping. Kills restore health.',
-        dmg: 72, cd: 0.85, count: 1, area: 205, arc: 6.3, kb: 200, status: 'weak', leech: 0.35,
+        dmg: 85, cd: 0.85, count: 1, area: 205, arc: 6.3, kb: 200, status: 'weak', leech: 0.35,
     },
     blessed: {
         name: 'Blessed Ground', from: 'holywater', kind: 'auto', pattern: 'targetzone', color: '#ffe9a0',
         desc: 'Lasting sanctuaries that burn them and heal you.',
-        dmg: 22, cd: 2.4, count: 2, area: 118, dur: 7, tick: 0.35, slow: 0.45, heal: 2.5, swell: 0.3,
+        dmg: 17, cd: 2.4, count: 2, area: 118, dur: 7, tick: 0.35, slow: 0.45, heal: 2.5, swell: 0.3,
     },
     eternalsaw: {
         name: 'Eternal Saw', from: 'sawblade', kind: 'auto', pattern: 'saw', color: '#ffc94a',
         desc: 'Never stops bouncing. Splits every fifth hit.',
-        dmg: 34, cd: 1.6, count: 2, speed: 700, r: 15, life: 4.2, bounces: 999, kb: 80, accel: 0.02, sawSplit: 5,
+        dmg: 17, cd: 1.7, count: 2, speed: 700, r: 15, life: 4.2, bounces: 999, kb: 80, accel: 0.02, sawSplit: 5,
     },
     carpet: {
         name: 'Carpet Bomber', from: 'mines', kind: 'auto', pattern: 'mine', color: '#ff8a1a',
         desc: 'Bigger mines that set each other off.',
-        dmg: 95, cd: 0.85, count: 2, area: 125, max: 26, dur: 20, kb: 460, trigger: 34, chain: true,
+        dmg: 130, cd: 0.85, count: 2, area: 125, max: 26, dur: 20, kb: 460, trigger: 34, chain: true,
     },
     singularity: {
         name: 'Singularity', from: 'blackhole', kind: 'auto', pattern: 'hole', color: '#9a4dff',
@@ -336,7 +336,7 @@ export const EVOLUTIONS = {
     deathray: {
         name: 'Death Ray', from: 'laser', kind: 'aimed', pattern: 'beam', color: '#ff3d7f',
         desc: 'Cuts the horde in half. Leaves the cut burning.',
-        dmg: 15, cd: 0.1, count: 2, reach: 620, width: 26, ramp: 5, slow: 0.6, scorch: true,
+        dmg: 11, cd: 0.1, count: 2, reach: 620, width: 26, ramp: 5, slow: 0.6, scorch: true,
     },
 };
 

@@ -13,7 +13,7 @@ import { dist2 } from '../core/math.js';
 
 const MAX_QUEUE = 500;
 const MAX_PER_TICK = 26;
-const CHAIN_WINDOW = 0.7;
+const CHAIN_WINDOW = 0.35;
 
 /** Damage multiplier for all reactions; grows with level so they stay relevant. */
 export const reactionPower = (w) => w.player.react * w.player.might * (1 + 0.055 * (w.player.level - 1));

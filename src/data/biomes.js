@@ -20,7 +20,7 @@ export const BIOMES = {
         name: 'The Volcano', desc: 'The floor is considering it.',
         unlock: { biome: 'graveyard', minutes: 10 }, special: 'magmite', hazard: 'eruption',
         hazardDesc: 'Vents erupt under your feet. Lure the horde onto them.',
-        bosses: ['knight', 'colossus', 'elder', 'queen'],
+        bosses: ['elder', 'knight', 'colossus', 'queen'],
         scale: 1.12,
         ground: ['#3a1c2a', '#4d242e', '#602d31', '#743a34', '#894a39'],
         tuft: '#8a4a38', pebble: '#97695a', crack: '#ff7a2e',

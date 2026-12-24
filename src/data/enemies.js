@@ -9,7 +9,7 @@ export const ENEMIES = {
     swarmer:    { name: 'Swarmer',    hp: 4,  speed: 128, dmg: 3,  r: 8,  xp: 1,  kbr: 0,    ai: 'swarm',  color: '#5d6a8f', desc: 'Tiny. Never alone.' },
     spitter:    { name: 'Spitter',    hp: 18, speed: 50,  dmg: 8,  r: 14, xp: 3,  kbr: 0.2,  ai: 'ranged', color: '#b4d63c', desc: 'Keeps its distance and spits acid.', range: 330, cd: 3.0, shot: 190 },
     brute:      { name: 'Brute',      hp: 85, speed: 42,  dmg: 18, r: 25, xp: 8,  kbr: 0.75, ai: 'chase',  color: '#ff9330', desc: 'An armoured slab. Shoves the crowd ahead of it.' },
-    exploder:   { name: 'Exploder',   hp: 14, speed: 86,  dmg: 10, r: 14, xp: 3,  kbr: 0,    ai: 'bomber', color: '#ff3b30', desc: 'Detonates near you. The blast hurts its friends more.', blast: 90, blastDmg: 24 },
+    exploder:   { name: 'Exploder',   hp: 14, speed: 86,  dmg: 10, r: 14, xp: 3,  kbr: 0,    ai: 'bomber', color: '#ff3b30', desc: 'Detonates near you. The blast hurts its friends more.', blast: 90, blastDmg: 17 },
     // One specialist per biome.
     bonecaller: { name: 'Bonecaller', hp: 40, speed: 46,  dmg: 8,  r: 16, xp: 8,  kbr: 0.3,  ai: 'summoner', color: '#e8dfc4', desc: 'Raises shamblers from a distance. Kill it first.', range: 360, cd: 5.5 },
     magmite:    { name: 'Magmite',    hp: 34, speed: 58,  dmg: 12, r: 16, xp: 5,  kbr: 0.4,  ai: 'chase',  color: '#ff6a1f', desc: 'Leaves burning ground where it walks and where it dies.', trail: true },

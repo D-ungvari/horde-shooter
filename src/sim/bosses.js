@@ -100,7 +100,7 @@ export const bossAI = {
         if (e.state === 'charge') {
             e.st -= dt;
             e.x += e.tx * 760 * dt; e.y += e.ty * 760 * dt;
-            if ((e.cd2 -= dt) <= 0) { e.cd2 = 0.07; spawnZone(w, 'lava', e.x, e.y, 27, 2.4 + ph, { dmg: dmg(e, 0.35), hostile: true }); }
+            if ((e.cd2 -= dt) <= 0) { e.cd2 = 0.07; spawnZone(w, 'lava', e.x, e.y, 27, 2.4 + ph, { dmg: dmg(e, 0.25), hostile: true }); }
             if (e.st <= 0) { e.state = ''; e.cd = e.n > 0 ? 0.12 : 2.2 - ph * 0.3; }
             return;
         }
@@ -113,8 +113,9 @@ export const bossAI = {
         e.n--;
         const a = Math.atan2(w.player.y + w.player.vy * 0.25 - e.y, w.player.x + w.player.vx * 0.25 - e.x);
         e.tx = Math.cos(a); e.ty = Math.sin(a);
-        telegraph(w, 'line', e.x, e.y, 36, 0.6, 0, e.def.id, { x2: e.x + e.tx * 400, y2: e.y + e.ty * 400 });
-        e.state = 'aim'; e.st = 0.6;
+        const windup = 0.75 - ph * 0.08;
+        telegraph(w, 'line', e.x, e.y, e.r + 10, windup, 0, e.def.id, { x2: e.x + e.tx * 400, y2: e.y + e.ty * 400 });
+        e.state = 'aim'; e.st = windup;
     },
 
     // Artillery. Fans of spit and mortars that leave acid.
