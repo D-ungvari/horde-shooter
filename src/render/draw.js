@@ -1,5 +1,6 @@
 /** Small vocabulary for procedural drawing, plus the sprite baker. */
 import { TAU } from '../core/math.js';
+import { setLight, paintHalos } from './model.js';
 
 export const INK = '#150b20';
 
@@ -83,13 +84,15 @@ export function eye(c, x, y, r, color, hot = '#ffffff') {
  * left, add glowing details on top, and wrap it all in a dark ink outline.
  * The canvas is `size` units square, centred on the origin.
  */
-export function bakeFigure(size, ss, body, glow, { outline = 2, shade = 1, tint = null, flip = false, ink = INK } = {}) {
+export function bakeFigure(size, ss, body, glow, { outline = 2, shade = 1, flip = false, ink = INK, model = false } = {}) {
     const px = Math.ceil(size * ss);
     const art = canvas(px, px);
     const c = art.getContext('2d');
     const setup = (ctx) => { ctx.setTransform(flip ? -ss : ss, 0, 0, ss, px / 2, px / 2); };
     setup(c);
-    body(c);
+    setLight(flip ? -1 : 1);
+    c.save(); body(c); c.restore();
+    if (model) shade = 0.2; // parts carry their own shading; this only seats them in the light
 
     // Directional light over the whole silhouette. Always from the same side, even when flipped.
     c.globalCompositeOperation = 'source-atop';
@@ -102,7 +105,6 @@ export function bakeFigure(size, ss, body, glow, { outline = 2, shade = 1, tint 
     g.addColorStop(1, `rgba(24,6,48,${0.55 * shade})`);
     c.fillStyle = g;
     c.fillRect(-h, -h, size, size);
-    if (tint) { c.fillStyle = tint; c.fillRect(-h, -h, size, size); }
     c.globalCompositeOperation = 'source-over';
     if (glow) { setup(c); glow(c); }
 
@@ -114,6 +116,7 @@ export function bakeFigure(size, ss, body, glow, { outline = 2, shade = 1, tint 
         for (let i = 0; i < 12; i++) o.drawImage(sil, Math.cos((i / 12) * TAU) * w, Math.sin((i / 12) * TAU) * w);
     }
     o.drawImage(art, 0, 0);
+    paintHalos(o);
     return out;
 }
 

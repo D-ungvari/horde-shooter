@@ -6,7 +6,7 @@ import { TAU, clamp, lerp, angleDiff } from '../core/math.js';
 import { Pool } from '../core/pool.js';
 import { STATUS, REACTIONS } from '../data/reactions.js';
 import { ENEMIES } from '../data/enemies.js';
-import { glow, splat, scorch, drawNumber, sheets, FRAMES } from './sprites.js';
+import { glow, splat, scorch, drawNumber, FRAMES, drawCell, enemySheet } from './sprites.js';
 import { rgba, dark } from './draw.js';
 
 const R = Math.random;
@@ -104,7 +104,7 @@ export class Fx {
             const e = ev.a, def = e.def, big = def.boss || e.elite;
             const o = this.corpses.acquire();
             if (o) {
-                o.sheet = sheets.enemies[def.id]; o.flip = Math.abs(e.ang) > Math.PI / 2 ? 1 : 0; o.x = ev.x; o.y = ev.y;
+                o.sheet = enemySheet(e); o.flip = Math.abs(e.ang) > Math.PI / 2 ? 1 : 0; o.x = ev.x; o.y = ev.y;
                 const s = Math.min(ev.c, 620) * 0.9 + 60;
                 o.vx = Math.cos(ev.b) * s; o.vy = Math.sin(ev.b) * s; o.t = 0; o.max = def.boss ? 1.1 : rr(0.2, 0.3); o.s = e.r / def.r; o.frame = Math.floor(R() * FRAMES);
             }
@@ -269,7 +269,7 @@ export class Fx {
             if (s <= 0) continue;
             const w = sh.size * s, row = (t < 0.35 ? 2 : 0) + o.flip;
             c.globalAlpha = 1 - t * 0.4;
-            c.drawImage(sh.img, o.frame * sh.px, row * sh.px, sh.px, sh.px, o.x - w / 2, o.y - w / 2, w, w);
+            drawCell(c, sh, o.frame, row, o.x - w / 2, o.y - w / 2, w, w);
         }
         c.globalAlpha = 1;
     }

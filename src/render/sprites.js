@@ -3,54 +3,88 @@
  * a thousand enemies is a thousand small drawImage calls and no path drawing.
  */
 import { TAU } from '../core/math.js';
-import { CREATURES, heroArt, gunArt } from './creatures.js';
+import { CREATURES } from './creatures.js';
+import { heroArt, gunArt } from './creatures.heroes.js';
 import { BOSSES } from '../data/enemies.js';
 import { HEROES } from '../data/heroes.js';
 import { canvas, bakeFigure, silhouette, bakeGlow, rgba, light, ell } from './draw.js';
 
-export const SS = 2;           // sprite pixels per world unit
-export const FRAMES = 8;
+export const SS = 2;           // pixels per world unit for small shapes
+const SS_FINE = 2.5;           // for survivors, whose portraits are shown large
+export const FRAMES = 10;
 export const V_NORMAL = 0, V_FLASH = 1, V_FROZEN = 2;
 
-/** Sheet layout: columns are frames, rows are variant * 2 + (facing left ? 1 : 0). */
-function bakeSheet(art, { frames = FRAMES, outline = 2, variants = 3, args = [] } = {}) {
-    const px = Math.ceil(art.size * SS);
-    const sheet = canvas(px * frames, px * variants * 2);
-    const c = sheet.getContext('2d');
-    for (let f = 0; f < frames; f++) {
-        const t = f / frames;
-        for (let flip = 0; flip < 2; flip++) {
-            const draw = (tint) => bakeFigure(art.size, SS, (x) => art.body(x, t, ...args), art.glow && ((x) => art.glow(x, t, ...args)), { outline, flip: !!flip, tint });
-            const base = draw(null);
-            c.drawImage(base, f * px, flip * px);
-            if (variants > 1) {
-                // Hit flash: mostly white, but the creature stays readable under rapid fire.
-                c.drawImage(base, f * px, (2 + flip) * px);
-                c.globalAlpha = 0.72; c.drawImage(silhouette(base, '#ffffff'), f * px, (2 + flip) * px); c.globalAlpha = 1;
-            }
-            if (variants > 2) c.drawImage(draw('rgba(130,215,255,0.62)'), f * px, (4 + flip) * px);
-        }
+const PROBE = 4;
+/** The box, in cell pixels, that any of the drawings touches. */
+function boundsOf(cells, px) {
+    // Measured on a small copy: reading a sprite itself would move it out of GPU memory.
+    const n = Math.ceil(px / PROBE), x = canvas(n, n).getContext('2d', { willReadFrequently: true });
+    for (const img of cells) x.drawImage(img, 0, 0, px / PROBE, px / PROBE);
+    const d = x.getImageData(0, 0, n, n).data;
+    let x0 = n, y0 = n, x1 = 0, y1 = 0;
+    for (let i = 0; i < n * n; i++) if (d[i * 4 + 3] > 0) {
+        const cx = i % n, cy = (i / n) | 0;
+        if (cx < x0) x0 = cx; if (cx > x1) x1 = cx; if (cy < y0) y0 = cy; if (cy > y1) y1 = cy;
     }
-    return { img: sheet, px, size: art.size, frames };
+    x0 = Math.max(0, x0 - 1) * PROBE; y0 = Math.max(0, y0 - 1) * PROBE;
+    return { cx: x0, cy: y0, cw: Math.min(px, (x1 + 2) * PROBE) - x0, ch: Math.min(px, (y1 + 2) * PROBE) - y0 };
 }
 
-export const sheets = { enemies: {}, heroes: {}, guns: {}, glows: new Map() };
+/**
+ * Sheet layout: columns are frames, rows are variant * 2 + (facing left ? 1 : 0).
+ * Cells hold only the part of the art that is ever painted, which halves both memory
+ * and the pixels a crowd costs. Use `drawCell`, which knows the offsets.
+ */
+function bakeSheet(art, { ss = SS_FINE, outline = 1.25, variants = 3, args = [] } = {}) {
+    const px = Math.ceil(art.size * ss), cells = [];
+    for (let flip = 0; flip < 2; flip++) for (let f = 0; f < FRAMES; f++) {
+        const t = f / FRAMES;
+        cells.push(bakeFigure(art.size, ss, (x) => art.body(x, t, ...args), art.glow && ((x) => art.glow(x, t, ...args)), { outline, flip: !!flip, model: true }));
+    }
+    const b = boundsOf(cells, px), sheet = canvas(b.cw * FRAMES, b.ch * variants * 2), c = sheet.getContext('2d');
+    const put = (img, f, row) => c.drawImage(img, b.cx, b.cy, b.cw, b.ch, f * b.cw, row * b.ch, b.cw, b.ch);
+    const tint = (img, f, row, mode, a) => { c.globalCompositeOperation = mode; c.globalAlpha = a; put(img, f, row); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; };
+    cells.forEach((img, i) => {
+        const f = i % FRAMES, flip = (i / FRAMES) | 0;
+        put(img, f, flip);
+        // Hit flash: mostly white, but the creature stays readable under rapid fire.
+        if (variants > 1) { put(img, f, 2 + flip); const w = silhouette(img, '#ffffff'); tint(w, f, 2 + flip, 'overlay', 1); tint(w, f, 2 + flip, 'source-over', 0.38); }
+        // Frozen: recoloured to ice, then lit. Blending by hue keeps the ink lines dark.
+        if (variants > 2) { put(img, f, 4 + flip); tint(silhouette(img, '#5fc4ff'), f, 4 + flip, 'color', 0.85); tint(silhouette(img, '#d6f3ff'), f, 4 + flip, 'overlay', 0.7); }
+    });
+    return { img: sheet, px, size: art.size, variants, ...b };
+}
 
-/** Bake everything, yielding between items so the loading screen can paint. */
-export async function bakeAll(onProgress) {
-    const jobs = [];
-    for (const id in CREATURES) jobs.push(() => { sheets.enemies[id] = bakeSheet(CREATURES[id], { outline: BOSSES[id] ? 2.8 : 2 }); });
+/** `enemies[id]` is a list of looks; pick one with `enemySheet`. */
+export const sheets = { enemies: {}, heroes: {}, guns: {}, glows: new Map() };
+export const enemySheet = (e) => { const s = sheets.enemies[e.def.id]; return s[e.uid % s.length]; };
+
+/**
+ * Bake everything, yielding between items so the loading screen can paint.
+ * Creatures are baked at the density the screen will show them (`ppu`): shrinking
+ * oversized art for every sprite costs more than twice as much as drawing it 1:1.
+ */
+export async function bakeAll(ppu, onProgress) {
+    const jobs = [], ss = Math.min(2.5, Math.max(1.25, ppu));
+    for (const id in CREATURES) {
+        const art = CREATURES[id], opts = BOSSES[id] ? { ss: Math.min(SS, ss), outline: 2.2, variants: 2 } : { ss };
+        for (let look = 0; look < (art.looks || 1); look++) jobs.push(() => { (sheets.enemies[id] ||= [])[look] = bakeSheet(art, { ...opts, args: [look] }); });
+    }
     for (const id in HEROES) {
         const art = heroArt(HEROES[id].look);
-        jobs.push(() => {
-            sheets.heroes[id] = { walk: bakeSheet(art, { variants: 2, args: [true] }), idle: bakeSheet(art, { variants: 2, args: [false] }) };
-        });
+        jobs.push(() => { sheets.heroes[id] = { walk: bakeSheet(art, { variants: 2, args: [true] }), idle: bakeSheet(art, { variants: 2, args: [false] }) }; });
     }
     for (let i = 0; i < jobs.length; i++) {
         jobs[i]();
         onProgress?.((i + 1) / jobs.length);
         await new Promise((r) => setTimeout(r));
     }
+}
+
+/** Draw one cell of a sheet into the box a full, uncropped cell would fill. */
+export function drawCell(c, sh, col, row, x, y, w, h) {
+    const kx = w / sh.px, ky = h / sh.px;
+    c.drawImage(sh.img, col * sh.cw, row * sh.ch, sh.cw, sh.ch, x + sh.cx * kx, y + sh.cy * ky, sh.cw * kx, sh.ch * ky);
 }
 
 const GUN_KIND = {
@@ -60,7 +94,7 @@ const GUN_KIND = {
 export function gunSprite(weaponId, color) {
     const kind = GUN_KIND[weaponId] || 'staff';
     const key = kind + color;
-    return sheets.guns[key] || (sheets.guns[key] = { img: bakeFigure(72, SS, gunArt(kind, color).body, null, { outline: 1.7 }), size: 72 });
+    return sheets.guns[key] || (sheets.guns[key] = { img: bakeFigure(72, SS_FINE, gunArt(kind, color).body, gunArt(kind, color).glow, { outline: 1.3, model: true }), size: 72 });
 }
 
 /** Cached soft glow for a colour. */

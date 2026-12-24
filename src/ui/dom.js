@@ -1,5 +1,5 @@
 import { iconURL } from '../render/icons.js';
-import { sheets } from '../render/sprites.js';
+import { sheets, drawCell } from '../render/sprites.js';
 
 /** Build an element: h('div.card.big', { onclick, title }, ...children). */
 export function h(sel, props = {}, ...kids) {
@@ -25,14 +25,14 @@ const crops = new Map();
 function crop(key, sheet, frame) {
     if (!crops.has(key)) {
         const c = document.createElement('canvas');
-        c.width = c.height = sheet.px;
-        c.getContext('2d').drawImage(sheet.img, frame * sheet.px, 0, sheet.px, sheet.px, 0, 0, sheet.px, sheet.px);
+        c.width = sheet.cw; c.height = sheet.ch; // tight, so portraits fill their frames
+        drawCell(c.getContext('2d'), sheet, frame, 0, -sheet.cx, -sheet.cy, sheet.px, sheet.px);
         crops.set(key, c.toDataURL());
     }
     return crops.get(key);
 }
 export const heroArt = (id) => h('img.sprite', { src: crop('h' + id, sheets.heroes[id].idle, 0), alt: '', draggable: 'false' });
-export const enemyArt = (id) => h('img.sprite', { src: crop('e' + id, sheets.enemies[id], 1), alt: '', draggable: 'false' });
+export const enemyArt = (id) => h('img.sprite', { src: crop('e' + id, sheets.enemies[id][0], 1), alt: '', draggable: 'false' });
 export const pips = (n, max) => h('span.pips', { 'aria-label': `${n} of ${max}` }, Array.from({ length: max }, (_, i) => h(i < n ? 'i.on' : 'i')));
 export const num = (n) => Math.round(n).toLocaleString('en-US');
 export const short = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : num(n));

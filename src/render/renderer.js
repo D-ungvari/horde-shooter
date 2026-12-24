@@ -1,8 +1,9 @@
 /** Draws a world. Reads simulation state and interpolates between ticks; never mutates it. */
 import { TAU, lerp, clamp } from '../core/math.js';
 import { Fx } from './fx.js';
+import { AutoScale } from './autoscale.js';
 import { Lighting } from './lighting.js';
-import { sheets, gunSprite, glow, shape, FRAMES, V_FLASH, V_FROZEN } from './sprites.js';
+import { sheets, enemySheet, drawCell, gunSprite, glow, shape, FRAMES, V_FLASH, V_FROZEN } from './sprites.js';
 import { bakeGround, bakeProps, forProps, GROUND_UNITS } from './scenery.js';
 import { AFFIXES } from '../data/enemies.js';
 import { getIcon } from './icons.js';
@@ -11,11 +12,17 @@ import { ell, poly, line, rgba, light, dark, canvas } from './draw.js';
 
 const VIEW_AREA = 1200 * 675;
 
+const MAX_DPR = { high: 2, medium: 1.25, low: 0.75 };
+const dprFor = (quality) => Math.min(window.devicePixelRatio || 1, MAX_DPR[quality] || 1.25);
+/** Canvas pixels per world unit in a window of this size. */
+export const pixelsPerUnit = (w, h, quality) => Math.sqrt((w * h) / VIEW_AREA) * dprFor(quality);
+
 export class Renderer {
     constructor(cv, settings) {
         this.cv = cv;
         this.c = cv.getContext('2d', { alpha: false });
         this.settings = settings;
+        this.auto = new AutoScale();
         this.fx = new Fx(settings);
         this.light = new Lighting();
         this.view = { x: 0, y: 0, w: 1280, h: 720, x0: 0, y0: 0, scale: 1, sees: (x, y, r) => this.sees(x, y, r) };
@@ -28,13 +35,13 @@ export class Renderer {
     }
 
     resize() {
-        const max = this.settings.quality === 'high' ? 2 : this.settings.quality === 'low' ? 0.75 : 1.25;
-        const dpr = Math.min(window.devicePixelRatio || 1, max);
+        const dpr = dprFor(this.settings.quality) * this.auto.scale;
         const w = window.innerWidth, h = window.innerHeight;
         this.cv.width = Math.max(2, Math.round(w * dpr));
         this.cv.height = Math.max(2, Math.round(h * dpr));
         // Everyone sees the same amount of battlefield, whatever their window shape.
         const s = Math.sqrt((w * h) / VIEW_AREA);
+        this.fx.detail = this.auto.scale;
         this.view.w = w / s;
         this.view.h = h / s;
         this.view.scale = s * dpr;
@@ -107,7 +114,7 @@ export class Renderer {
             const p = art.props[id];
             if (p.lit) this.litProps.push(x, y + p.lit[0], p.lit[1], p.lit[2]);
             if (!this.sees(x, y, p.size)) return;
-            if (!p.flat) { c.globalAlpha = 0.3; ell(c, x, y + p.size * 0.33, p.size * 0.3, p.size * 0.11, '#0c0514'); c.globalAlpha = 1; }
+            if (!p.flat) c.drawImage(SHADOW().img, x - p.size * 0.3, y + p.size * 0.22, p.size * 0.6, p.size * 0.22);
             if (flip) { c.save(); c.translate(x, y); c.scale(-1, 1); c.drawImage(p.img, -p.size / 2, -p.size / 2, p.size, p.size); c.restore(); }
             else c.drawImage(p.img, x - p.size / 2, y - p.size / 2, p.size, p.size);
         });
@@ -198,12 +205,12 @@ export class Renderer {
     }
 
     drawEnemy(e, T) {
-        const { c } = this, def = e.def, sh = sheets.enemies[def.id];
+        const { c } = this, def = e.def, sh = enemySheet(e);
         let s = (e.r / def.r) * sh.size, lift = 0;
         if (e.spawnT > 0) { const k = 1 - e.spawnT / 0.3; s *= k < 0.7 ? k * 1.55 : 1.085 - (k - 0.7) * 0.28; lift = (1 - k) * 8; }
         const cycle = def.boss ? e.age * 0.9 : e.phase * 0.16 + e.age * (e.freeze > 0 ? 0 : e.speed / (def.r * 4.4));
         const f = Math.floor((cycle % 1 + 1) % 1 * FRAMES) % FRAMES;
-        const variant = e.flash > 0.03 ? V_FLASH : e.freeze > 0 ? V_FROZEN : 0;
+        const variant = e.flash > 0.03 ? V_FLASH : e.freeze > 0 && sh.variants > V_FROZEN ? V_FROZEN : 0;
         const row = variant * 2 + (Math.abs(e.ang) > Math.PI / 2 ? 1 : 0);
         let x = e.dx, y = e.dy + lift, ww = s, hh = s;
         if (e.flash > 0) { const q = e.flash / 0.09; ww *= 1 + 0.13 * q; hh *= 1 - 0.1 * q; }
@@ -214,9 +221,9 @@ export class Renderer {
             c.drawImage(glow(e.affix ? AFFIXES[e.affix].color : '#ffb52e'), x - r, y - r, r * 2, r * 2);
             c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
         }
-        c.drawImage(sh.img, f * sh.px, row * sh.px, sh.px, sh.px, x - ww / 2, y - hh / 2 + (s - hh) * 0.4, ww, hh);
+        drawCell(c, sh, f, row, x - ww / 2, y - hh / 2 + (s - hh) * 0.4, ww, hh);
         if (e.ward > 0) { const r = e.r * 1.75; c.drawImage(BUBBLE().img, x - r, y - r, r * 2, r * 2); }
-        if (e.stun > 0.05) for (let i = 0; i < 3; i++) { const a = T * 7 + i * TAU / 3; ell(c, x + Math.cos(a) * e.r * 0.8, y - e.r * 1.4 + Math.sin(a) * 4, 2, 2, '#ffe95a'); }
+        if (e.stun > 0.05) for (let i = 0; i < 3; i++) { const a = T * 7 + i * TAU / 3; c.drawImage(STAR().img, x + Math.cos(a) * e.r * 0.8 - 3, y - e.r * 1.4 + Math.sin(a) * 4 - 3, 6, 6); }
         if (e.elite && e.hp < e.maxHp) { const bw = e.r * 2.2; c.fillStyle = 'rgba(12,5,20,0.8)'; c.fillRect(x - bw / 2 - 1, y - e.r * 1.9 - 1, bw + 2, 6); c.fillStyle = '#ffb52e'; c.fillRect(x - bw / 2, y - e.r * 1.9, bw * Math.max(0, e.hp / e.maxHp), 4); }
     }
 
@@ -238,7 +245,7 @@ export class Renderer {
         const left = p.faceX < 0 ? 1 : 0;
         const flash = p.inv > 0 && p.dashT <= 0 && Math.floor(T * 18) % 2 === 0 ? 2 : 0;
         const s = sh.size;
-        const img = (ax, ay) => c.drawImage(sh.img, f * sh.px, (flash + left) * sh.px, sh.px, sh.px, ax - s / 2, ay - s / 2, s, s);
+        const img = (ax, ay) => drawCell(c, sh, f, flash + left, ax - s / 2, ay - s / 2, s, s);
         if (p.dashT > 0) for (let i = 3; i > 0; i--) { c.globalAlpha = 0.17 * (4 - i); img(x - p.dashX * i * 17, y - p.dashY * i * 17); c.globalAlpha = 1; }
         // Hold the first aimed weapon, otherwise a staff in the main weapon's colour.
         const held = p.weapons.find((i) => getWeaponDef(i.id).kind === 'aimed') || p.weapons[0];
@@ -420,6 +427,7 @@ function blit(c, s, x, y, rot, k) { const z = s.size * k; c.save(); c.translate(
 const GEMC = [['#4dffb0', 13], ['#4dc9ff', 16], ['#c67dff', 20], ['#ffcf4a', 25]];
 const GEM = (t) => shape('gem' + t, GEMC[t][1] + 8, (c) => { const s = GEMC[t][1] / 2, k = GEMC[t][0]; poly(c, [0, -s, s * 0.7, 0, 0, s, -s * 0.7, 0], k); poly(c, [0, -s, 0, s, -s * 0.7, 0], light(k, 0.55)); }, { shade: 0.4 });
 const BUBBLE = () => shape('bubble', 40, (c) => { c.globalAlpha = 0.2; ell(c, 0, 0, 18, 18, '#5fc7ff'); c.globalAlpha = 0.85; c.strokeStyle = '#a8e6ff'; c.lineWidth = 1.8; c.beginPath(); c.arc(0, 0, 18, 0, TAU); c.stroke(); c.globalAlpha = 0.9; ell(c, -7, -8, 4, 2.4, '#ffffff', -0.7); }, { raw: true });
+const STAR = () => shape('star', 6, (c) => ell(c, 0, 0, 2, 2, '#ffe95a'), { raw: true });
 const SHADOW = () => shape('shadow', 24, (c) => { c.globalAlpha = 0.34; ell(c, 0, 0, 12, 12, '#0c0514'); }, { raw: true });
 const SAW = (k) => shape('saw' + k, 36, (c) => { const p = []; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, r = i % 2 ? 10 : 15; p.push(Math.cos(a) * r, Math.sin(a) * r); } poly(c, p, k); ell(c, 0, 0, 5, 5, '#535a72'); ell(c, 0, 0, 2, 2, '#fff'); });
 const BOOMERANG = (k) => shape('boom' + k, 44, (c) => { line(c, [-11, 9, 0, -8, 11, 9], k, 8); line(c, [-10, 7, 0, -8, 10, 7], light(k, 0.5), 2.4); });

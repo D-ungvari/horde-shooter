@@ -1,393 +1,347 @@
 /**
- * Creature art. Each entry is { size, body(c, t), glow(c, t) } drawn facing
- * right around the origin; t is the walk-cycle phase in [0, 1).
+ * Creature models. Each entry is { size, looks, body(c, t, look), glow(c, t, look) }
+ * drawn facing right around the origin; t is the walk-cycle phase in [0, 1).
  * Silhouette first: every type must read at a glance inside a crowd.
  */
-import { TAU } from '../core/math.js';
-import { ENEMIES, BOSSES } from '../data/enemies.js';
-import { ell, poly, line, curve, rrect, eye, light, dark, mix, rgba } from './draw.js';
+import { ENEMIES } from '../data/enemies.js';
+import { light, dark, mix, poly } from './draw.js';
+import { S, part, tube, patch, ink, crease, oval, shard, blob, box, limb, teeth, horn, leg, hand, lamp, flame } from './model.js';
+import { BOSS_ART } from './creatures.bosses.js';
 
-const S = (t, o = 0) => Math.sin((t + o) * TAU);
-const col = (id) => (ENEMIES[id] || BOSSES[id]).color;
+const col = (id) => ENEMIES[id].color;
+const BONE = '#efe2c4', MOUTH = '#2b0b22', INKISH = '#1a0a26';
 
-function legs(c, t, x, y, gap, len, w, color, stride = 5) {
-    for (const s of [-1, 1]) {
-        const k = S(t, s > 0 ? 0.5 : 0);
-        const fx = x + s * gap + k * stride, fy = y + len - Math.max(0, S(t, s > 0 ? 0.75 : 0.25)) * 3;
-        line(c, [x + s * gap * 0.8, y, fx, fy], color, w);
-        ell(c, fx + 1.6, fy + 0.6, w * 0.72, w * 0.48, color);
-    }
-}
+const ZOMBIES = [
+    { cloth: '#6f79b8', trim: '#e24a44', legs: '#4c5286', skin: 0 },
+    { cloth: '#ead3e2', trim: '#8d6f8e', legs: '#5f9a4c', skin: 0.14 },
+    { cloth: '#b8683c', trim: '#e0b050', legs: '#5a72b0', skin: -0.12 },
+];
 
 export const CREATURES = {
     shambler: {
-        size: 56,
-        body(c, t) {
-            const k = col('shambler'), bob = Math.abs(S(t)) * 1.6;
-            legs(c, t, -1, 7, 4.5, 9, 5, '#4a4152', 4);
-            c.translate(0, -bob);
-            const sw = S(t) * 2.5;
-            line(c, [4, -2, 12, 3 + sw, 18, 1 + sw], dark(k, 0.25), 4.6);
-            poly(c, [-9, -6, 6, -9, 9, 3, 7, 10, 3, 7, -1, 11, -5, 7, -9, 10], '#6b5a7a');
-            line(c, [3, -1, 11, 7 - sw, 17, 6 - sw], k, 4.8);
-            ell(c, 5, -12, 9.5, 8.8, k);
-            ell(c, -1, -17, 5, 3.4, dark(k, 0.35), -0.5);
-            ell(c, 9.5, -7.5, 4.4, 3.4, '#2a1030');
-            rrect(c, 8, -10, 2, 2.2, 0.4, '#f2ecd0');
-            rrect(c, 11.4, -9.6, 1.7, 2, 0.4, '#f2ecd0');
+        size: 72, looks: 3,
+        body(c, t, look = 0) {
+            const Z = ZOMBIES[look], base = light(col('shambler'), 0.12), k = Z.skin > 0 ? light(base, Z.skin) : dark(base, -Z.skin);
+            const bob = Math.abs(S(t)) * 1.5, sw = S(t) * 2.2, drop = S(t, 0.2) * 0.8;
+            leg(c, -3, 6, t, 0, { ground: 19, stride: 4.5, lift: 2.5, w: [3.2, 2.8, 2.4], color: dark(Z.legs, 0.25), boot: dark(k, 0.2), foot: 3.6 });
+            leg(c, 2.5, 6, t, 0.5, { ground: 19.5, stride: 4.5, lift: 2.5, w: [3.4, 3, 2.5], color: Z.legs, boot: k, foot: 3.8 });
+            c.translate(0, -bob); c.rotate(0.05 + S(t) * 0.035);
+            tube(c, [3, -4, 11, -3 - sw, 17, -6 - sw], [2.7, 2.2, 1.9], dark(k, 0.2)); hand(c, 18.5, -6.6 - sw, 1.9, -0.2, dark(k, 0.2));
+            // torn clothes over a hunched back
+            part(c, shard(-9, 4, 8, 4, 9, 11, 6, 9, 4, 13, 1, 9.5, -2, 13.5, -5, 10, -9, 12.5), dark(Z.cloth, 0.15), { d: 2 });
+            part(c, blob(-10, -4, -5, -11, 4, -10, 9, -4, 8.5, 5, 3, 8, -6, 8, -10.5, 3), Z.cloth, { d: 3.4, hi: 0.2 });
+            part(c, blob(1, -5, 6, -6, 8, -1, 6, 4.5, 2, 3), k, { d: 1.6, ink: 0.8 });
+            for (let i = 0; i < 3; i++) crease(c, 2, -3.2 + i * 2.6, 4.6, -4 + i * 2.6, 7, -2.6 + i * 2.6, 0.9, BONE);
+            if (look === 0) { part(c, shard(4, -8, 7, -8, 6.6, -5, 9 + drop, 3, 6 + drop, 5, 4.4, -4), Z.trim, { d: 1, ink: 0.7 }); }
+            if (look === 2) { tube(c, [-5, -9, -3, 1], [1.3], Z.trim, { ink: 0.7 }); part(c, box(-5, 0, 10, 6, 1.4), Z.trim, { d: 1.6, ink: 0.8 }); }
+            // jaw hangs, then the skull over it
+            part(c, blob(2, -9, 12, -10.5, 14, -6.5 + drop, 9, -3.4 + drop, 3, -5), dark(k, 0.12), { d: 1.8 });
+            part(c, blob(4, -10.5, 13.4, -12, 13, -7.8 + drop, 5, -6.6 + drop), MOUTH, { ink: 0, hi: 0, rim: 0 });
+            teeth(c, 5.6, -6.8 + drop, 12.4, -8.2 + drop, 3, -2.3, BONE);
+            if (look === 1) part(c, blob(-6, -20, -12, -12, -11, -1 + sw * 0.4, -5, 2, -3, -8), '#5a3a86', { d: 2.6 });
+            part(c, blob(-4.5, -12, -4, -20, 3, -24.5, 11, -23, 15, -17, 14.4, -11.4, 8, -10, 1, -9), k, { d: 3.6 });
+            teeth(c, 6.4, -10.6, 14, -11.6, 4, 2.2, BONE);
+            part(c, oval(-1.6, -14, 1.8, 2.6, -0.3), dark(k, 0.15), { d: 1, ink: 0.8 });
+            patch(c, oval(5.6, -16.6, 3.1, 3.3), '#2c1440'); patch(c, oval(12, -16.6, 2.5, 3), '#22102e');
+            crease(c, 9.4, -14, 10.6, -12.8, 11, -14, 0.9);
+            if (look === 0) {
+                part(c, blob(-3.4, -19, 0, -25.6, 6, -26, 7, -22, 2, -20), '#ee7f9c', { d: 1.8 });
+                crease(c, -1, -21.4, 1, -24.6, 3, -22, 0.9, '#a83a62'); crease(c, 3, -22.6, 4.4, -25, 6, -23.4, 0.9, '#a83a62');
+            } else if (look === 1) {
+                part(c, blob(-7, -14, -7, -23, 1, -27.6, 11, -26, 15, -20, 8, -21.6, 2, -20, -2, -14), '#6d489c', { d: 2.8 });
+                crease(c, -4, -17, -3, -23, 4, -25, 0.8, '#9470c4');
+            } else {
+                part(c, oval(4.6, -21.4, 13, 3.4, 0.1), '#d8a94e', { d: 1.8 });
+                part(c, blob(-2.4, -21.8, -1, -28.6, 6, -30, 11, -27, 11.6, -21.2, 4, -19.8), '#e2b75c', { d: 2.6 });
+                crease(c, -2, -22.6, 5, -20.8, 11.4, -22, 1.8, '#a2422e');
+            }
+            tube(c, [-3, -5, 6, 3 + sw, 15, 1.5 + sw], [3.2, 2.6, 2.2], k);
+            part(c, limb([-4, -6, 1, -1], [4, 3.6]), Z.cloth, { d: 2, hi: 0.2 });
+            hand(c, 17, 1 + sw, 2.3, 0.1, k);
         },
-        glow(c, t) { const b = -Math.abs(S(t)) * 1.6; eye(c, 4.2, -13.5 + b, 1.9, '#ffe95a'); eye(c, 10.4, -13.2 + b, 2.2, '#ffe95a'); },
+        glow(c, t) { lamp(c, 6, -16.6, 1.7, '#ffe04a'); lamp(c, 12.2, -16.6, 1.35, '#ffe04a'); },
     },
+
     runner: {
-        size: 52,
-        body(c, t) {
-            const k = col('runner');
-            for (const s of [0, 0.5]) {
-                const a = S(t, s) * 1.05;
-                const kx = Math.sin(a) * 8 - 2, ky = 6 + Math.cos(a) * 4;
-                line(c, [-3, 2, kx, ky, kx + Math.sin(a - 0.7) * 8, ky + 7], s ? k : dark(k, 0.4), 3.6);
-            }
-            c.translate(0, -Math.abs(S(t * 2)) * 1.4);
-            ell(c, 0, -3, 10, 6, k, -0.5);
-            poly(c, [-6, -4, -13, -8, -5, -8], dark(k, 0.3));
-            poly(c, [-2, -8, -8, -14, 1, -11], dark(k, 0.3));
-            const a = S(t) * 4;
-            line(c, [4, -3, 10, 2 + a, 14, -1 + a], light(k, 0.1), 3);
-            ell(c, 9, -10, 7.4, 5.8, k, -0.2);
-            poly(c, [4, -13, 1, -22, 9, -15], k);
-            poly(c, [8, -15, 9, -23, 13, -14], dark(k, 0.2));
-            poly(c, [8, -8, 17, -9, 15, -4.5, 9, -5], '#2a0818');
-            for (let i = 0; i < 3; i++) poly(c, [9.5 + i * 2.4, -8.2, 11.5 + i * 2.4, -8.4, 10.6 + i * 2.4, -5.6], '#fff4dd');
+        size: 72, looks: 2,
+        body(c, t, look = 0) {
+            const k = look ? mix(col('runner'), '#ff9a3a', 0.35) : col('runner'), dk = dark(k, 0.28), b = Math.abs(S(t)) * 1.8;
+            const run = (x, ph, color) => {
+                const a = S(t, ph), up = Math.max(0, S(t, ph + 0.25));
+                const kx = x + 4 + a * 5, ky = 9 - up * 3, hx = x - 2 + a * 9, hy = 14 - up * 5, fx = hx + 4.4, fy = 19 - up * 6;
+                tube(c, [x, 2 - b, kx, ky, hx, hy, fx, fy], [4, 2.5, 1.7, 1.6], color);
+                for (const o of [-0.35, 0.25]) horn(c, fx + 0.6, fy, fx + 3, fy + o * 2, fx + 5, fy + 1.4 + o * 3, 1, BONE, { ink: 0.7 });
+            };
+            run(-4, 0.5, dk);
+            c.save(); c.translate(0, -b);
+            const w = S(t, 0.1) * 3;
+            tube(c, [-6, -1, -14, -3 + w * 0.5, -20, -8 + w, -25, -7 + w * 1.5], [3.4, 2.4, 1.5, 0.7], k);
+            tube(c, [4, -2, 10, 4 - S(t) * 3, 15, 1 - S(t) * 3], [2, 1.7, 1.3], dk); hand(c, 16, 0.6 - S(t) * 3, 1.3, 0, dk, 3, BONE);
+            for (let i = 0; i < 4; i++) horn(c, -8 + i * 4, -5.4 - i * 1.3, -10 + i * 4, -9 - i * 1.6, -14.5 + i * 4, -11 - i * 1.8, 1.7, look ? '#5a2436' : '#8f2036', { ink: 0.8 });
+            part(c, blob(-10, 0, -6, -6.6, 3, -10, 9, -7, 8, 0, 1, 3.4, -6, 4.6), k, { d: 3 });
+            patch(c, blob(-3, 2.6, 3, -1, 7.6, -3.4, 6, 0.4, 0, 3), light(k, 0.45), 0.55);
+            for (let i = 0; i < 2; i++) crease(c, -3.6 + i * 3.4, -6 - i, -2 + i * 3.4, -3, -3 + i * 3.4, 0, 0.9, dk);
+            c.restore();
+            run(-3, 0, k);
+            c.translate(0, -b);
+            horn(c, 5, -15, -1, -19, -6, -25, 2.3, BONE); 
+            part(c, blob(7, -8, 14, -8.4, 21, -6.6, 20.4, -4.4, 12, -3, 6.6, -4.4), dk, { d: 1.6 });
+            part(c, blob(8, -10, 20, -10, 19.6, -5.8, 10, -5), MOUTH, { ink: 0, hi: 0, rim: 0 });
+            teeth(c, 11, -5.4, 20, -6.4, 5, -2.8, BONE);
+            part(c, blob(2, -8, 2.6, -14.6, 8, -18, 14, -16.4, 22, -12, 22.4, -9.4, 14, -9, 7, -6), k, { d: 2.8 });
+            teeth(c, 11.6, -9.4, 21.8, -9.8, 6, 3, BONE);
+            crease(c, 8.6, -15.4, 12, -15.6, 14.6, -13, 1.6, dk); patch(c, oval(20.4, -11.6, 0.8, 0.6), INKISH);
+            horn(c, 8, -16, 5, -22, 1, -27.4, 2.3, BONE);
+            if (look) horn(c, 12, -16, 12.4, -20, 10, -24, 1.7, BONE);
+            const a = S(t) * 3.4;
+            tube(c, [3, -3, 8, 4 + a, 14, 3.4 + a], [2.4, 2, 1.5], k); hand(c, 15, 3.2 + a, 1.6, 0.15, k, 3, BONE);
         },
-        glow(c, t) { eye(c, 11, -12 - Math.abs(S(t * 2)) * 1.4, 1.9, '#fff06a'); },
+        glow(c) { lamp(c, 12, -13.2, 1.9, '#fff06a', { ry: 1.3 }); },
     },
+
     bat: {
-        size: 60,
+        size: 66,
         body(c, t) {
-            const k = col('bat'), f = S(t), y = -8 + S(t, 0.25) * 2;
+            const k = col('bat'), f = S(t), y = -8 - S(t, 0.2) * 2.4;
             for (const s of [-1, 1]) {
-                c.beginPath();
-                c.moveTo(s * 4, y);
-                c.quadraticCurveTo(s * 12, y - 13 * f - 6, s * 24, y - 9 * f);
-                c.quadraticCurveTo(s * 19, y + 1 - 4 * f, s * 18, y + 6 - 5 * f);
-                c.quadraticCurveTo(s * 14, y + 1 - 2 * f, s * 11, y + 7 - 2 * f);
-                c.quadraticCurveTo(s * 8, y + 3, s * 4, y + 5);
-                c.fillStyle = s < 0 ? dark(k, 0.3) : mix(k, '#4a1a78', 0.25);
-                c.fill();
-                line(c, [s * 4, y, s * 13, y - 8 * f - 3, s * 23, y - 9 * f], light(k, 0.1), 1.6);
+                const tipX = s * 27, tipY = y - 11 * f - 1, elX = s * 13, elY = y - 8 - 6 * f, w = new Path2D();
+                w.moveTo(s * 4, y - 3); w.quadraticCurveTo(s * 8, elY, elX, elY); w.quadraticCurveTo(s * 21, elY + 1, tipX, tipY);
+                w.quadraticCurveTo(s * 21.4, tipY + 4, s * 21, y + 7 - 5 * f); w.quadraticCurveTo(s * 16.6, y + 1 - 3 * f, s * 13.6, y + 9 - 3 * f);
+                w.quadraticCurveTo(s * 9.6, y + 3 - f, s * 5, y + 6); w.closePath();
+                part(c, w, mix(k, '#3a1168', s < 0 ? 0.5 : 0.32), { d: 3.4, hi: 0.16 });
+                for (const [ex, ey] of [[tipX, tipY], [s * 21, y + 6 - 5 * f], [s * 13.6, y + 8 - 3 * f]]) tube(c, [elX, elY, (elX + ex) / 2 + s * 0.8, (elY + ey) / 2, ex, ey], [1.1, 0.8, 0.4], k, { ink: 0.5 });
+                tube(c, [s * 4, y - 2, elX, elY], [2, 1.3], k);
+                horn(c, elX, elY, elX + s, elY - 3, elX + s * 2.4, elY - 4.4, 0.9, BONE, { ink: 0.6 });
             }
-            ell(c, 0, y, 7, 7.6, k);
-            poly(c, [-6, y - 4, -6, y - 13, -1, y - 7], k);
-            poly(c, [6, y - 4, 7, y - 13, 1, y - 7], k);
-            poly(c, [0, y + 3, 2, y + 3, 1, y + 6.4], '#fff');
-            poly(c, [4, y + 3, 6, y + 3, 5, y + 6.4], '#fff');
+            for (const s of [-2.6, 3]) { tube(c, [s, y + 6, s + 0.4, y + 9.6], [1.2, 0.9], dark(k, 0.3), { ink: 0.7 }); }
+            for (const s of [-1, 1]) { horn(c, 1 + s * 4.4, y - 5, 1 + s * 6, y - 11, 1 + s * 7.4, y - 16.4, 3, k); horn(c, 1 + s * 4.6, y - 6, 1 + s * 5.8, y - 10.4, 1 + s * 6.8, y - 13.6, 1.4, '#ff8ab8', { ink: 0, rim: 0 }); }
+            part(c, blob(-7, y - 3, -4, y - 8.4, 3, y - 9, 8.4, y - 4.6, 8.4, y + 2, 4.6, y + 7.4, -1, y + 8, -6.4, y + 4), k, { d: 3.4 });
+            part(c, shard(-5.6, y + 2, -3, y + 5.4, -1.4, y + 3.6, 0.8, y + 7.4, 2.8, y + 4, 5, y + 6.4, 6.6, y + 2.4, 3, y + 0.6, -2, y + 0.6), light(k, 0.42), { d: 1.6, ink: 0, rim: 0 });
+            part(c, blob(-1, y + 0.2, 4, y - 0.8, 7.6, y + 0.4, 5.6, y + 3.8, 1, y + 3.8), MOUTH, { ink: 0.6, hi: 0, rim: 0 });
+            poly(c, [0.6, y + 0.2, 2.6, y, 1.8, y + 3.8], '#fff'); poly(c, [4.8, y - 0.2, 6.6, y + 0.2, 5.8, y + 3.6], '#fff');
+            ink(c, [-2.8, y - 5.4, 1, y - 3.6], 1.3); ink(c, [8.2, y - 5.2, 4.6, y - 3.6], 1.3);
         },
-        glow(c, t) { const y = -9 + S(t, 0.25) * 2; eye(c, 0.6, y, 1.8, '#ff4d6d'); eye(c, 5, y, 1.9, '#ff4d6d'); },
+        glow(c, t) { const y = -10.6 - S(t, 0.2) * 2.4; lamp(c, 0.4, y, 1.7, '#ff3f66', { core: '#ffd0d8' }); lamp(c, 6, y, 1.6, '#ff3f66', { core: '#ffd0d8' }); },
     },
+
     swarmer: {
-        size: 32,
+        size: 36,
         body(c, t) {
-            const k = col('swarmer');
-            for (let i = 0; i < 3; i++) for (const s of [-1, 1]) {
-                const w = S(t, i * 0.33 + (s > 0 ? 0.5 : 0)) * 2;
-                line(c, [-3 + i * 3, 0, -5 + i * 4 + w, s * 5, -6 + i * 5 + w, s * 8], '#39415f', 1.5);
-            }
-            ell(c, -2.5, 0, 6.6, 5, k);
-            line(c, [-8, 0, 3, 0], dark(k, 0.4), 1.2);
-            ell(c, -4, -2, 2.4, 1.2, light(k, 0.5), -0.3);
-            ell(c, 5, 0, 3.6, 3.4, dark(k, 0.25));
-            line(c, [7, -1.6, 10, -4], k, 1.2); line(c, [7, 1.6, 10, 4], k, 1.2);
+            const k = '#5f7cc0', leg3 = (i, s, shade) => {
+                const w = S(t, i * 0.33 + (s > 0 ? 0.5 : 0)) * 2.4, x = -4 + i * 4;
+                tube(c, [x, s * 2, x - 1 + w * 0.5, s * 6.6, x - 3 + w + i, s * 10], [1, 0.8, 0.4], shade, { ink: 0.6 });
+            };
+            for (let i = 0; i < 3; i++) { leg3(i, -1, '#39466e'); leg3(i, 1, '#39466e'); }
+            for (const s of [-1, 1]) horn(c, 9, s * 1.6, 14, s * 4.4, 14.4, s * 0.8, 1.2, '#d8e4ff', { ink: 0.7 });
+            part(c, oval(6, 0, 4.4, 4), dark(k, 0.2), { d: 1.6 });
+            part(c, blob(-11.6, 0, -8, -5.6, -1, -6.4, 4, -3.6, 4.6, 0, 4, 3.6, -1, 6.4, -8, 5.6), k, { d: 2.6, hi: 0.4 });
+            ink(c, [-11, 0, 4.4, 0], 1.1);
+            crease(c, 1.6, -5.4, 3, 0, 1.6, 5.4, 1);
+            patch(c, oval(-4.4, -3, 3, 1, -0.2), '#e6f2ff', 0.75);
         },
-        glow(c) { eye(c, 6, -1.5, 1.1, '#6dfff0'); eye(c, 6, 1.5, 1.1, '#6dfff0'); },
+        glow(c, t) { for (const s of [-1, 1]) lamp(c, 7.8, s * 1.9, 1.2, '#6dfff0'); for (let i = 0; i < 2; i++) lamp(c, -7 + i * 4.4, 3.2, 0.9, '#6dfff0', { a: 0.4 }); },
     },
+
     spitter: {
-        size: 56,
+        size: 62,
         body(c, t) {
-            const k = col('spitter'), b = S(t) * 0.8;
-            legs(c, t, -1, 9, 5, 6, 4.6, dark(k, 0.4), 3);
-            ell(c, -1, 2 + b * 0.5, 13 + b, 11.5 - b, k);
-            ell(c, 1.5, 5, 8.5, 7, light(k, 0.3));
-            for (const [x, y, r] of [[-9, -4, 2.4], [-6, 4, 1.7], [-11, 2, 1.6]]) ell(c, x, y, r, r, mix(k, '#5b7a12', 0.55));
-            ell(c, 5, -11, 9, 7.6, k);
-            ell(c, 1, -7.5, 4.4, 3.8, light(k, 0.22)); ell(c, 11, -7.5, 4.4, 3.8, light(k, 0.22));
-            ell(c, 12, -10, 3.4, 3.8, '#1f2a08');
+            const k = col('spitter'), b = S(t) * 1, hop = Math.max(0, S(t, 0.1)) * 1.6;
+            const foot = (x, y, color) => { for (const o of [-3, 0.6, 4]) tube(c, [x, y, x + o + 1.6, y + 2.2], [1.6, 1.1], color, { ink: 0.8 }); };
+            tube(c, [6, 6, 11, 11, 9, 16], [3, 2.4, 2], dark(k, 0.3)); foot(9.4 + S(t) * 2, 16, dark(k, 0.3));
+            c.translate(0, -hop);
+            part(c, blob(-16, 2, -12, -8, -2, -12, 8, -9, 13, 0, 11, 10, 2, 14.4, -10, 13.6), k, { d: 4.6 });
+            for (const [x, y, r] of [[-11, -5, 2.6], [-5, -9.4, 2.1], [-13, 2.6, 2], [-6.6, -2, 1.6]]) part(c, oval(x, y, r), mix(k, '#5b7a12', 0.6), { d: r * 0.5, ink: 0.7, hi: 0.5 });
+            // throat sac swells before it spits
+            part(c, oval(5.6, 5.6, 9.6 + b, 8 + b * 0.7), mix(k, '#fff3a8', 0.5), { d: 3, hi: 0.5 });
+            crease(c, 0, 9, 5, 12.4 + b, 11, 9.4, 0.9, dark(k, 0.2)); crease(c, 1, 6, 6, 9 + b, 12, 6, 0.8, dark(k, 0.1));
+            part(c, blob(-5, -8, -2, -14.6, 6, -17, 14, -14, 17.6, -7.6, 15, -2, 6, -0.4, -2, -2.4), k, { d: 3.4 });
+            part(c, blob(0, -5.4, 8, -8.4, 17, -8, 15.6, -3.2, 8, -1.8, 2, -3), '#27310a', { ink: 0.9, hi: 0, rim: 0 });
+            part(c, blob(6, -4, 12, -5.4, 16, -3.6, 12, -1.8), '#ff6f9e', { ink: 0, d: 1 });
+            teeth(c, 3, -6.6, 16.6, -8, 5, 2, '#f7ffd8');
+            for (const x of [2, 11.4]) { part(c, oval(x, -16.4, 4.7, 4.4), k, { d: 2 }); patch(c, oval(x + 0.7, -16.8, 3.1, 3), '#fff6d8'); }
+            patch(c, oval(14.6, -11, 0.9, 0.7), '#4a6410'); 
+            tube(c, [-9, 6, -15, 9, -8, 13, -10, 16.6], [4.4, 3.4, 2.6, 2], dark(k, 0.12)); foot(-9.4 - S(t) * 1.6, 16.8, dark(k, 0.12));
+            tube(c, [3, 6, 7, 12, 3, 16.6], [2.8, 2.3, 2], k); foot(3 + S(t) * 2, 16.8, k);
         },
-        glow(c, t) { ell(c, 12.4, -10, 2.1 + S(t) * 0.4, 2.4, '#d8ff5a'); eye(c, 3.6, -15.5, 1.9, '#ff7ad0'); eye(c, 9, -15.8, 2.1, '#ff7ad0'); },
+        glow(c, t) {
+            const y = -Math.max(0, S(t, 0.1)) * 1.6;
+            for (const x of [3.2, 12.8]) { lamp(c, x, -16.8 + y, 1.9, '#ff4fa8', { core: null, a: 0.5 }); patch(c, box(x - 0.5, -18.4 + y, 1, 3.2, 0.5), '#2a0820'); }
+            lamp(c, 11 + S(t) * 0.6, -3 + y, 1.3, '#d8ff5a', { halo: 4 });
+            const d = (t * 1) % 1; lamp(c, 15.6, -2 + y + d * 7, 1.1 * (1 - d * 0.5), '#c6ff4a', { ry: 1.7, a: 0.4 });
+        },
     },
+
     brute: {
+        size: 110, looks: 2,
+        body(c, t, look = 0) {
+            const k = look ? mix(col('brute'), '#b0467a', 0.42) : col('brute'), dk = dark(k, 0.2), M = '#8f97b3', b = Math.abs(S(t)) * 2, sw = S(t) * 4;
+            leg(c, -8, 12, t, 0, { ground: 31, stride: 5, lift: 4, w: [7.6, 6.4, 5.4], color: '#4c3350', boot: '#6a4a44', foot: 7, knee: 1.5 });
+            leg(c, 8, 12, t, 0.5, { ground: 32, stride: 5, lift: 4, w: [8, 6.8, 5.6], color: '#5b3d60', boot: '#7d5a50', foot: 7.4, knee: 2 });
+            c.translate(0, -b); c.rotate(S(t) * 0.03);
+            // far arm
+            tube(c, [18, -14, 29, -2 + sw, 27, 12 + sw], [7, 6.4, 5.8], dk);
+            part(c, box(21.5, 3 + sw, 12, 7, 2.5), dark(M, 0.15), { d: 2 });
+            part(c, blob(20, 11 + sw, 27, 9 + sw, 34, 13 + sw, 33, 21 + sw, 26, 23 + sw, 20, 19 + sw), dk, { d: 3.4 });
+            // body: a wall of muscle narrowing to the belt
+            part(c, blob(-24, -14, -14, -25, 4, -27, 20, -22, 24, -10, 19, 6, 13, 17, -12, 17, -20, 5), k, { d: 6 });
+            part(c, shard(-12, 13, 13, 13, 11, 24, 6, 21, 3, 29, -2, 22, -8, 26, -11, 20), '#8c3b3a', { d: 2.4, hi: 0.15 });
+            part(c, blob(-14, -10, -6, -16, 12, -16, 18, -9, 15, 8, 2, 13, -11, 9), M, { d: 4, hi: 0.5 });
+            crease(c, 3, -15.4, 5, 0, 3, 12, 1.4); crease(c, -13, -1, 3, 4, 16.6, -2, 1.2);
+            for (const [x, y] of [[-9, -8], [12.6, -9], [-7.6, 6], [11, 5]]) { part(c, oval(x, y, 1.7), '#d9deee', { d: 0.8, ink: 0.7 }); }
+            crease(c, 7, -10, 9, -6, 13, -5, 1, '#565c78'); crease(c, -4, 2, -7, 5, -6, 8, 1, '#565c78');
+            tube(c, [-15, 13, 14, 13], [2.7], '#5a3a34'); part(c, box(-3, 9.4, 9, 7.6, 2), '#e0b04c', { d: 2, hi: 0.5 });
+            patch(c, oval(0, 12.6, 1.2, 1.4), '#4a2a10'); patch(c, oval(3.4, 12.6, 1.2, 1.4), '#4a2a10');
+            // head sits low between the shoulders
+            horn(c, 0, -27, -13, -30, -13, -44, 4.2); horn(c, 17, -28, 28, -32, 25, -46, 4);
+            part(c, blob(-3, -22, 0, -33, 9, -36, 18, -32, 21, -22, 16, -14, 5, -13), k, { d: 4 });
+            part(c, blob(1, -19, 11, -20.4, 21.6, -18.6, 20, -11, 11, -8.6, 3, -11.6), dark(k, 0.1), { d: 2.6 });
+            part(c, blob(4, -18.4, 12, -19.4, 19.6, -18, 18, -15, 6, -15), MOUTH, { ink: 0, hi: 0, rim: 0 });
+            horn(c, 5.6, -14.6, 4, -18, 5.4, -22, 1.9, BONE, { ink: 0.8 }); horn(c, 17.8, -14.6, 20, -18, 18.6, -22, 1.9, BONE, { ink: 0.8 });
+            teeth(c, 8, -15, 16, -15, 3, -2.6, BONE);
+            crease(c, 1.6, -26, 6, -27.6, 9.6, -24.2, 2.4, dk); crease(c, 20.2, -26, 17, -27.6, 13, -24.2, 2.4, dk);
+            part(c, blob(9.6, -24, 12, -24.4, 14, -20.6, 11.4, -19.6, 8.8, -20.6), light(k, 0.12), { d: 1, ink: 0.7 });
+            // near arm and pauldron
+            tube(c, [-19, -13, -30, 0 - sw, -26, 14 - sw], [8.6, 7.6, 6.6], k);
+            part(c, box(-33, 4 - sw, 14, 8, 3), M, { d: 2.4, hi: 0.5 }); for (const x of [-30, -26, -22]) patch(c, oval(x, 8 - sw, 1), '#e8ecff');
+            part(c, blob(-34, 14 - sw, -26, 11 - sw, -17, 15 - sw, -17, 24 - sw, -25, 28 - sw, -34, 24 - sw), k, { d: 4 });
+            for (let i = 0; i < 3; i++) crease(c, -31 + i * 4.4, 20 - sw, -30 + i * 4.4, 23 - sw, -30.6 + i * 4.4, 26.4 - sw, 1);
+            for (const [x, y, u, v] of [[-27, -23, -35, -31], [-19, -27, -22, -39], [-32, -15, -43, -18]]) horn(c, x, y, (x + u) / 2 - 1, (y + v) / 2, u, v, 3, '#e6eaff');
+            part(c, blob(-34, -12, -31, -22, -21, -28, -11, -23, -10, -13, -20, -7, -30, -6), M, { d: 4, hi: 0.55 });
+            crease(c, -32, -12, -22, -18, -11.6, -15, 1.2);
+            if (look) { part(c, blob(14, -21, 20, -26, 29, -22, 30, -13, 22, -9, 15, -12), M, { d: 3, hi: 0.5 }); } 
+            else { tube(c, [16, -20, 4, -8, -10, 8], [1.6], '#6a4438', { ink: 0.8 }); }
+        },
+        glow(c, t) { const b = -Math.abs(S(t)) * 2; lamp(c, 6.2, -23.6 + b, 2, '#ff3a2a', { ry: 1.6, core: '#ffe08a' }); lamp(c, 16.4, -23.6 + b, 1.9, '#ff3a2a', { ry: 1.6, core: '#ffe08a' }); },
+    },
+
+    exploder: {
+        size: 62,
+        body(c, t) {
+            const k = col('exploder'), p = S(t), w = S(t) * 3;
+            leg(c, -4, 9, t, 0, { ground: 18.6, stride: 5, lift: 4, w: [2.8, 2.4, 2], color: dark(k, 0.45), boot: '#5a3040', foot: 3.8 });
+            leg(c, 5, 9, t, 0.5, { ground: 19, stride: 5, lift: 4, w: [3, 2.6, 2.2], color: dark(k, 0.35), boot: '#6d3a4a', foot: 4 });
+            tube(c, [12, -2, 18, -6 - w, 21, -12 - w], [2.4, 2, 1.7], dark(k, 0.15)); hand(c, 21.4, -13.4 - w, 1.8, -1.4, dark(k, 0.15));
+            crease(c, 1, -16, 3, -25, 10, -23, 3.6); crease(c, 1, -16, 3, -25, 10, -23, 1.9, '#d8c49a');
+            part(c, blob(-14.6 - p, -1, -11, -12, 0, -16.6 + p * 0.6, 11, -12, 15 + p, -1, 11, 9.6, 0, 13.6 - p * 0.6, -11, 9.6), k, { d: 5, hi: 0.4 });
+            part(c, blob(-6, -13.6, 1, -18, 8, -14, 1, -11.6), '#5c6384', { d: 1.8, hi: 0.5 });
+            // manic grin
+            part(c, blob(-4, 1, 4, 3.6, 13.4, 0, 11, 7, 4, 9.4, -2, 6.6), MOUTH, { ink: 0.8, hi: 0, rim: 0 });
+            teeth(c, -3, 1.6, 12.8, 1.2, 6, 3.4, '#fff4dc'); teeth(c, 0, 8, 10, 7.6, 4, -2.6, '#fff4dc');
+            ink(c, [-3.4, -8.4, 2.2, -5.8], 2); ink(c, [13, -8.4, 7.6, -5.8], 2);
+            tube(c, [-12, -1, -19, -5 + w, -18, -12 + w], [2.6, 2.2, 1.8], k); hand(c, -18, -13.4 + w, 2, -1.7, k);
+        },
+        glow(c, t) {
+            const h = 0.55 + 0.45 * S(t * 2);
+            for (const q of [[-13, 2, -9, 0, -8, 5, -5, 7], [-11, -8, -7, -5, -8, -1], [12, -8, 9.6, -10, 10, -13], [-4, 12, -2, 9.4]]) { ink(c, q, 2.4, '#ff9a2a'); ink(c, q, 1.1, '#fff3a8'); }
+            lamp(c, 0, 0, 0.1, '#ff8a2a', { halo: 170, a: 0.35 * h, core: null });
+            lamp(c, 0, -3.8, 2.5, '#fff6d0', { ry: 2.8 }); lamp(c, 9.4, -3.8, 2.3, '#fff6d0', { ry: 2.7 });
+            patch(c, oval(1, -3.4, 0.9, 1.2), '#5a0a1a'); patch(c, oval(10, -3.4, 0.9, 1.2), '#5a0a1a');
+            lamp(c, 10.6, -23, 2 + h * 0.6, '#ffb52e', { halo: 4 });
+        },
+    },
+
+    bonecaller: {
         size: 96,
         body(c, t) {
-            const k = col('brute'), b = Math.abs(S(t)) * 2;
-            legs(c, t, 0, 14, 8, 12, 9.5, '#4a3346', 5);
-            c.translate(0, -b);
-            const sw = S(t) * 4;
-            line(c, [-15, -8, -23, 4 - sw, -19, 15 - sw], dark(k, 0.25), 10);
-            ell(c, -19, 17 - sw, 7.4, 6.6, dark(k, 0.15));
-            rrect(c, -18, -18, 36, 35, 13, k);
-            rrect(c, -13, -8, 26, 22, 6, '#6f7488');
-            line(c, [0, -8, 0, 14], '#4a4e60', 2); line(c, [-13, 3, 13, 3], '#4a4e60', 2);
-            for (const x of [-9, 9]) for (const y of [-4, 9]) ell(c, x, y, 1.6, 1.6, '#c5cadb');
-            ell(c, 6, -21, 10.5, 9, k);
-            poly(c, [-2, -26, -13, -37, -8, -21], '#f3e6c8');
-            poly(c, [12, -27, 21, -39, 17, -22], '#f3e6c8');
-            rrect(c, 2, -16.5, 13, 4, 1.5, '#33121c');
-            for (let i = 0; i < 3; i++) poly(c, [3.6 + i * 4, -13, 6.6 + i * 4, -13, 5 + i * 4, -17.4], '#fff4dd');
-            ell(c, -16, -14, 9, 7, '#8a8fa6', -0.3); ell(c, 17, -13, 8, 6.6, '#8a8fa6', 0.3);
-            poly(c, [-20, -18, -23, -28, -15, -20], '#c5cadb'); poly(c, [18, -18, 24, -27, 23, -16], '#c5cadb');
-            line(c, [17, -8, 25, 5 + sw, 22, 15 + sw], k, 10);
-            ell(c, 22, 18 + sw, 8.4, 7.4, light(k, 0.12));
-        },
-        glow(c, t) { const b = -Math.abs(S(t)) * 2; eye(c, 3, -22.5 + b, 2, '#ff4030'); eye(c, 10.6, -22.5 + b, 2.2, '#ff4030'); },
-    },
-    exploder: {
-        size: 56,
-        body(c, t) {
-            const k = col('exploder'), p = S(t);
-            legs(c, t, 0, 9, 5, 7, 4.2, '#5a1a2a', 4);
-            ell(c, 0, -2, 14 + p * 0.9, 14 - p * 0.9, k);
-            ell(c, 0, -15.5 + p, 4, 2.6, '#5a1a2a');
-            curve(c, 0, -16, 4, -22, 8, -20, '#d8c8a0', 2);
+            const s = S(t) * 1.5, R = '#6d57ac', w = S(t, 0.2) * 2;
+            tube(c, [16, -16 + s, 14.6, 4 + s, 14, 24 + s], [1.5, 1.7, 1.3], '#8a6440');
+            for (const q of [-1, 1]) horn(c, 16, -17 + s, 16 + q * 8, -20 + s, 16 + q * 5.6, -30 + s, 1.9, BONE);
+            // robe, back layer then front panels
+            part(c, blob(-9, -8, -14, 6, -17 + w, 21, -9 + w * 0.6, 19, -5, 23, 1, 19.6, 6, 23, 10 - w * 0.4, 19.6, 13, 20, 11, 4, 8, -8), dark(R, 0.35), { d: 4, hi: 0.1 });
+            part(c, blob(-9, -9, -11, 5, -13 + w, 19, -6, 17, -1.6, 20, 0, 4, 0, -9), R, { d: 3, hi: 0.22 });
+            part(c, blob(4, -9, 5, 5, 4, 20, 8, 17.6, 12, 18, 10, 2, 8, -8), R, { d: 2.4, hi: 0.22 });
+            for (const q of [[-9.6, 8, -11, 16], [-5, 2, -6, 16], [8, 4, 8.6, 15]]) ink(c, q, 0.9, dark(R, 0.45));
+            for (let i = 0; i < 4; i++) crease(c, -1.6, -5 + i * 3.4, 2, -6.4 + i * 3.4, 5.6, -5 + i * 3.4, 1.6, BONE);
+            ink(c, [2, -7, 2, 7], 1.4, BONE);
+            part(c, oval(2, 9, 2.6, 2.4), '#e0b04c', { d: 1, ink: 0.8 });
+            tube(c, [6, -6, 11, 1 + s, 14.4, 0 + s], [3.4, 3.6, 2.8], R); hand(c, 15.4, 0 + s, 1.7, 0.4, BONE);
+            part(c, blob(-13, -6, -8, -12, 2, -11, 11, -11.4, 13, -5, 6, -3, -4, -2.6), dark(R, 0.1), { d: 2.4, hi: 0.3 });
+            // skull in a hood
+            part(c, blob(-9, -10, -11, -20, -5, -30, 5, -31, 12, -24, 12, -13, 4, -8), dark(R, 0.12), { d: 3.4 });
+            part(c, blob(-1, -9, 9, -10, 9, -6.4, 4, -5, 0, -6.4), dark(BONE, 0.12), { d: 1.2 });
+            part(c, blob(-5, -17, -2.6, -25, 5, -27, 11.6, -22.6, 12, -15.4, 8.4, -11, 1, -10.6, -3.6, -13), BONE, { d: 3 });
+            patch(c, oval(1.4, -18, 2.9, 3.3, 0.15), '#1f1430'); patch(c, oval(8.6, -18, 2.4, 3.1, -0.15), '#1f1430');
+            poly(c, [4.8, -14.6, 6.4, -14.6, 5.6, -17], '#1f1430');
+            for (let i = 0; i < 4; i++) ink(c, [2 + i * 2, -12, 2 + i * 2, -8.4], 0.8, '#7a6a58');
+            ink(c, [0, -10.4, 9.6, -10.8], 1); crease(c, -1, -24, 0.6, -22, 0, -20.6, 0.8, '#a08c70');
+            horn(c, -6, -26, -15, -28, -14, -37, 2.4, BONE); horn(c, -12.6, -30, -17, -30, -19, -34, 1.4, BONE, { ink: 0.8 }); horn(c, 8, -28, 15, -32, 11, -38, 2.2, BONE);
+            tube(c, [-7, -6, -12, 3 - s, -6, 6 - s], [3.6, 3.8, 3], R); hand(c, -4.6, 6 - s, 1.7, 0.1, BONE);
         },
         glow(c, t) {
-            const h = 0.6 + 0.4 * S(t);
-            const g = c.createRadialGradient(0, 0, 1, 0, 0, 12);
-            g.addColorStop(0, rgba('#fff3a0', 0.95 * h)); g.addColorStop(0.5, rgba('#ffa52a', 0.5 * h)); g.addColorStop(1, rgba('#ff4d1a', 0));
-            ell(c, 0, 0, 12, 12, g);
-            for (const p of [[-10, 3, -5, 0, -6, 6], [-1, 10, 1, 4, 6, 7], [10, 2, 6, 0, 7, -5], [-7, -9, -3, -5, -6, -1]]) line(c, p, '#fff0a0', 1.7);
-            eye(c, 1, -5, 2.4, '#ffffff'); eye(c, 8, -5, 2.6, '#ffffff');
-            eye(c, 8.6, -20.4, 2, '#ffd24a');
+            const s = S(t) * 1.5;
+            lamp(c, 1.6, -17.8, 1.5, '#5dffb0'); lamp(c, 8.6, -17.8, 1.35, '#5dffb0');
+            flame(c, 16, -20 + s, 3.6, 13, S(t * 2) * 2, ['#1fc47c', '#5dffb0', '#eafff4']); lamp(c, 16, -22 + s, 2, '#5dffb0', { halo: 6 });
+            lamp(c, 2, 9, 1, '#5dffb0', { a: 0.4 });
         },
     },
-    bonecaller: {
-        size: 72,
-        body(c, t) {
-            const k = col('bonecaller'), s = S(t) * 1.6;
-            line(c, [15, -22 + s, 12, 18], '#7a5a3a', 2.6);
-            poly(c, [-9, -8, 8, -8, 13, 17, 8, 14, 4, 19, -1, 14, -6, 19, -9, 14, -14, 17], '#463a5e');
-            poly(c, [-3, -8, 5, -8, 5, 14, -1, 14], '#5d4d7c');
-            line(c, [6, -3, 13, 0 + s], '#463a5e', 5); ell(c, 13.4, 0.4 + s, 2.6, 2.6, k);
-            for (let i = 0; i < 3; i++) line(c, [-3, -5 + i * 3.4, 5, -5 + i * 3.4], k, 1.3);
-            ell(c, 2, -16, 8.6, 8.4, k);
-            rrect(c, 0, -11.5, 8, 5, 1.4, k);
-            for (let i = 0; i < 3; i++) line(c, [2 + i * 2, -9.4, 2 + i * 2, -7], '#6d5f4c', 0.9);
-            ell(c, 0.4, -16.4, 2.7, 3, '#241832'); ell(c, 6.8, -16.4, 2.6, 3, '#241832');
-            poly(c, [-9, -14, -7, -28, -1, -22, 3, -31, 6, -22, 12, -27, 11, -15, 6, -21, -3, -21], '#6d5596');
-        },
-        glow(c, t) { eye(c, 0.6, -16.2, 1.6, '#6dffb0'); eye(c, 7, -16.2, 1.6, '#6dffb0'); eye(c, 15, -25 + S(t) * 1.6, 4, '#4dffa0'); },
-    },
+
     magmite: {
-        size: 60,
+        size: 68,
         body(c, t) {
-            const b = S(t);
-            for (let i = 3; i >= 0; i--) ell(c, -14 + i * 7, 6 - Math.abs(S(t, i * 0.2)) * 2, 8.4 + i * 0.7, 7.6 + i * 0.8, i % 2 ? '#5b3640' : '#6d424a');
-            ell(c, 9, -3 + b, 10.5, 9.6, '#7a4a50');
-            poly(c, [-10, 0, -13, -9, -5, -2], '#8c5a5c'); poly(c, [-3, -2, -3, -13, 3, -4], '#8c5a5c');
-            ell(c, 15, 0 + b, 4.4, 3.2, '#2a0c10');
+            const rock = '#87545e', hot = '#ff7a2a';
+            const seg = [[-19, 7, 5.4], [-12, 5, 7.4], [-4, 3, 9]];
+            seg.forEach(([x, y, r], i) => {
+                const yy = y - Math.max(0, S(t, i * 0.2)) * 2.4;
+                part(c, oval(x, yy + r * 0.25, r, r * 0.86), hot, { d: r * 0.35, hi: 0.6 });
+                part(c, blob(x - r, yy - r * 0.1, x - r * 0.6, yy - r, x + r * 0.5, yy - r, x + r * 0.9, yy - r * 0.05, x, yy + r * 0.18), rock, { d: r * 0.36 });
+                horn(c, x, yy - r * 0.8, x - 1, yy - r * 1.2, x - 4 - i, yy - r * 1.7 - i, r * 0.3, dark(rock, 0.1));
+                tube(c, [x + 1, yy + r * 0.6, x + 2 + S(t, i * 0.3) * 2, 14], [2.2, 1.6], dark(rock, 0.25));
+            });
+            const b = S(t) * 1.2;
+            c.translate(0, b);
+            part(c, blob(0, 0, 3, -11, 12, -14, 21, -9, 23, 0, 18, 8, 7, 9), hot, { d: 4, hi: 0.6 });
+            part(c, blob(5, 3, 14, 5, 23, 2, 20, 10, 11, 12, 4, 9), dark(rock, 0.12), { d: 2.4 });
+            part(c, blob(8, 1, 16, 2.6, 22.6, 0.4, 20, 5.6, 12, 7, 8, 5), '#ffcf4a', { ink: 0.8, d: 1.4 });
+            teeth(c, 9, 1.4, 22, 0.8, 4, 3, '#3a1c26'); 
+            part(c, blob(-1, -1, 1, -11, 9, -16, 18, -14, 24, -6, 23, -0.4, 15, 1.4, 10, -1.6, 4, 2), rock, { d: 3.4 });
+            crease(c, 7, -12, 10, -8, 8, -4, 1, dark(rock, 0.4)); 
+            ink(c, [8, -8.4, 13, -6], 1.8, dark(rock, 0.45)); ink(c, [22, -8, 18, -6], 1.8, dark(rock, 0.45));
         },
         glow(c, t) {
-            const b = S(t);
-            line(c, [-16, 5, -10, 8, -5, 4, 1, 8, 5, 3], '#ffae3a', 2.2);
-            line(c, [2, -6 + b, 6, -2 + b, 5, 3 + b], '#ffd25a', 1.8);
-            ell(c, 15, 0.4 + b, 2.8, 1.8, '#ffcf4a');
-            eye(c, 8, -6 + b, 2, '#fff2a0'); eye(c, 14, -6 + b, 2.1, '#fff2a0');
-            poly(c, [4, -11 + b, 6, -20 + b * 2, 9, -14 + b, 12, -21 - b, 14, -10 + b], '#ff8a2a');
-            poly(c, [6, -11 + b, 8, -16 + b, 10, -13 + b, 12, -11 + b], '#ffe27a');
+            const b = S(t) * 1.2, f = S(t * 2) * 2;
+            flame(c, 4, -12 + b, 3, 9, -3 - f); flame(c, 9, -13.6 + b, 3.6, 13, -2 + f); flame(c, 14.6, -13 + b, 2.6, 8, -1 - f);
+            lamp(c, 11.6, -4.8 + b, 1.8, '#fff2a0'); lamp(c, 19, -4.8 + b, 1.7, '#fff2a0');
+            for (const q of [[-17, 4, -14, 7, -15, 10], [-8, 0, -5, 4, -7, 8]]) ink(c, q, 1.2, '#ffe07a');
+            lamp(c, -4, 4, 0.1, '#ff7a2a', { halo: 170, a: 0.25, core: null });
         },
     },
+
     blinker: {
-        size: 56,
+        size: 84,
         body(c, t) {
-            const k = col('blinker'), y = -5 + S(t) * 2;
-            for (let i = 0; i < 5; i++) curve(c, -7 + i * 3.6, y + 6, -10 + i * 4.4 + S(t, i * 0.2) * 5, y + 14, -11 + i * 4.6 + S(t, i * 0.2 + 0.2) * 6, y + 22, i % 2 ? k : dark(k, 0.3), 3.6);
-            poly(c, [-10, y - 6, -13, y - 18, -3, y - 11], dark(k, 0.2)); poly(c, [10, y - 6, 14, y - 18, 4, y - 11], dark(k, 0.2));
-            ell(c, 0, y, 12, 11.4, k);
-            ell(c, 2.4, y, 7.6, 7.2, '#f4efff');
+            const k = col('blinker'), y = -6 + S(t) * 2;
+            for (const [i, ph] of [[0, 0], [4, 0.6], [1, 0.25], [3, 0.8], [2, 0.45]]) {
+                const x = -8 + i * 4, a = S(t, ph) * 4.4, a2 = S(t, ph + 0.22) * 6;
+                tube(c, [x, y + 7, x * 1.1 + a * 0.5, y + 13, x * 1.25 + a, y + 19, x * 1.3 + a2, y + 25], [2.9, 2.4, 1.6, 0.6], i % 2 ? k : dark(k, 0.22));
+            }
+            for (const s of [-1, 1]) horn(c, s * 7, y - 9, s * 14, y - 14, s * 13, y - 25, 3.4, dark(k, 0.3)); 
+            horn(c, 0, y - 12, -1, y - 17, -3, y - 21, 2.4, dark(k, 0.3));
+            part(c, blob(-14, y, -11, y - 10, 0, y - 14, 11, y - 10, 14.4, y, 10.6, y + 9.6, 0, y + 13, -10.6, y + 9.6), k, { d: 4.6 });
+            for (const [x, yy, r] of [[-9.6, 3, 1.5], [-7, 7, 1.1], [-10.6, -2, 1]]) patch(c, oval(x, y + yy, r), light(k, 0.35), 0.7);
+            part(c, oval(3.4, y - 0.4, 9.2, 8.6), '#f6f0ff', { d: 2.6, hi: 0, ink: 1.3 });
+            for (const q of [[-4.6, -3, -1.4, -2], [-4.4, 3, -1.6, 2], [10.6, 5, 8.4, 3]]) ink(c, [q[0], y + q[1], q[2], y + q[3]], 0.7, '#ff7a9a');
+            const lid = new Path2D(); lid.moveTo(-6.4, y - 3); lid.quadraticCurveTo(-3, y - 11, 4, y - 11); lid.quadraticCurveTo(12, y - 10, 13.2, y - 1.6); lid.quadraticCurveTo(7, y - 6.6, -6.4, y - 3); lid.closePath();
+            part(c, lid, dark(k, 0.12), { d: 1.6 });
         },
-        glow(c, t) { const y = -5 + S(t) * 2; eye(c, 4.6, y, 3.6, '#22d8ff', '#101030'); ell(c, 4.8, y, 1.4, 3, '#0a0a26'); },
+        glow(c, t) {
+            const y = -6 + S(t) * 2;
+            lamp(c, 6, y + 0.4, 4.6, '#1fc8ff', { core: '#8ff0ff', halo: 2.4 });
+            patch(c, oval(6.4, y + 0.4, 1.5, 3.7), '#0a0a26'); patch(c, oval(4.4, y - 1.8, 1.1), '#ffffff');
+        },
     },
+
     urn: {
         size: 48,
         body(c) {
-            const k = '#c98f5a';
-            ell(c, 0, 3, 11, 11.5, k); rrect(c, -6, -13, 12, 7, 2, dark(k, 0.15)); ell(c, 0, -13, 8, 2.8, light(k, 0.2));
-            rrect(c, -6, 11, 12, 4, 1.5, dark(k, 0.3));
-            line(c, [-10.4, 0, 10.4, 0], '#ffe08a', 1.8); line(c, [-10.6, 5, 10.6, 5], '#ffe08a', 1.8);
+            const k = '#d08a55';
+            part(c, box(-6.4, 11, 12.8, 4.4, 1.6), dark(k, 0.2), { d: 1.6 });
+            for (const s of [-1, 1]) { crease(c, s * 6, -8, s * 16, -7, s * 11, 1, 4.4); crease(c, s * 6, -8, s * 16, -7, s * 11, 1, 2.2, dark(k, 0.1)); }
+            part(c, blob(-6, -9, 6, -9, 12, 0, 9, 9.6, 4, 13, -4, 13, -9, 9.6, -12, 0), k, { d: 4, hi: 0.45 });
+            crease(c, -11, -2.4, 0, 0.6, 11, -2.4, 2, '#ffe08a'); crease(c, -10.8, 5, 0, 8, 10.8, 5, 2, '#ffe08a');
+            part(c, box(-5.4, -13.4, 10.8, 6, 2), dark(k, 0.08), { d: 1.8 }); part(c, oval(0, -13.6, 8, 2.8), light(k, 0.15), { d: 1.2 }); patch(c, oval(0, -13.8, 5.6, 1.6), '#3a1a2a');
         },
-        glow(c) { for (const x of [-6, 0, 6]) ell(c, x, 2.5, 1.5, 1.5, '#7dffd8'); },
+        glow(c) { for (const x of [-6, 0, 6]) lamp(c, x, 3.4 - Math.abs(x) * 0.12, 1.5, '#7dffd8'); lamp(c, 0, -14, 1.6, '#7dffd8', { ry: 0.8, halo: 5 }); },
     },
 
-    // ------------------------------------------------------------- bosses
-    colossus: {
-        size: 210,
-        body(c, t) {
-            const k = col('colossus'), b = Math.abs(S(t)) * 3, w = S(t) * 6;
-            legs(c, t, 0, 32, 18, 22, 21, dark(k, 0.35), 8);
-            c.translate(0, -b);
-            for (const s of [-1, 1]) {
-                curve(c, s * 38, -18, s * 66, -6 + s * w, s * 58, 32 + s * w, s < 0 ? dark(k, 0.25) : k, 23);
-                ell(c, s * 58, 36 + s * w, 16, 14, light(k, 0.1));
-                for (let i = -1; i <= 1; i++) line(c, [s * 58 + i * 8, 44 + s * w, s * 58 + i * 9, 52 + s * w], '#f3e2c4', 5);
-            }
-            ell(c, 0, 4, 49, 42, k);
-            ell(c, 5, 15, 33, 26, light(k, 0.2));
-            ell(c, 8, -32, 27, 22, k);
-            ell(c, -30, -26, 16, 13, dark(k, 0.15)); ell(c, 34, -22, 14, 12, dark(k, 0.1));
-            for (const p of [[-34, 0, -12, 12], [18, -4, 36, 14], [-12, 34, 12, 30]]) {
-                line(c, p, '#6e2432', 3);
-                const dx = p[2] - p[0], dy = p[3] - p[1], l = Math.hypot(dx, dy);
-                for (let i = 1; i < 5; i++) { const x = p[0] + dx * i / 5, y = p[1] + dy * i / 5; line(c, [x - dy / l * 5, y + dx / l * 5, x + dy / l * 5, y - dx / l * 5], '#f3e2c4', 2); }
-            }
-            ell(c, 12, -20, 17, 8.5, '#2c0a18');
-            for (let i = 0; i < 5; i++) poly(c, [-2 + i * 6, -26, 3 + i * 6, -26, 0.5 + i * 6, -18], '#fff1d6');
-            for (let i = 0; i < 4; i++) poly(c, [1 + i * 6, -13, 6 + i * 6, -13, 3.5 + i * 6, -20], '#fff1d6');
-            ell(c, 12, -39, 10.5, 9.5, '#fff1d6');
-        },
-        glow(c, t) { const y = -39 - Math.abs(S(t)) * 3; eye(c, 14, y, 5.6, '#ff3b2e'); ell(c, 15, y, 2, 4.6, '#2a0610'); },
-    },
-    queen: {
-        size: 210,
-        body(c, t) {
-            const k = col('queen'), f = S(t * 2) * 0.35, y = S(t) * 3;
-            for (const s of [-1, 1]) for (const [a, l] of [[-0.75, 74], [-0.15, 60]]) {
-                c.save(); c.translate(s * 10, -18 + y); c.scale(s, 1); c.rotate(a + f);
-                ell(c, l * 0.56, 0, l * 0.5, 13, '#d9b8ff'); ell(c, l * 0.6, -2, l * 0.36, 7, '#f3e6ff'); c.restore();
-            }
-            for (let i = 0; i < 3; i++) for (const s of [-1, 1]) line(c, [s * 12, 6 + i * 6 + y, s * (34 + i * 3), 0 + i * 12 + y + S(t, i * 0.3) * 4, s * (38 + i * 2), 22 + i * 11 + y], dark(k, 0.4), 5);
-            for (let i = 4; i >= 0; i--) ell(c, -i * 3, 20 + i * 9 + y, 27 - i * 3.6, 14 - i * 1.4, i % 2 ? '#f0b43c' : dark(k, 0.35));
-            poly(c, [-16, 64 + y, -6, 63 + y, -14, 78 + y], '#fff1d6');
-            ell(c, 0, 4 + y, 22, 20, k); ell(c, 4, -2 + y, 13, 9, light(k, 0.25));
-            ell(c, 5, -29 + y, 20, 17, k);
-            for (let i = 0; i < 5; i++) poly(c, [-13 + i * 7, -40 + y, -10 + i * 8, -58 - (i === 2 ? 9 : 0) + y, -6 + i * 7, -41 + y], '#ffd25a');
-            poly(c, [10, -18 + y, 15, -6 + y, 16, -19 + y], '#fff1d6'); poly(c, [20, -20 + y, 23, -8 + y, 25, -22 + y], '#fff1d6');
-        },
-        glow(c, t) { const y = S(t) * 3; for (const [x, yy, r] of [[2, -30, 3], [9, -33, 4], [18, -31, 4.6], [7, -24, 2.2], [14, -24, 2.4]]) eye(c, x, yy + y, r, '#7dffb0'); },
-    },
-    knight: {
-        size: 200,
-        body(c, t) {
-            const b = Math.abs(S(t)) * 2.5, st = '#5a4a5e', hi = '#8d7a92';
-            legs(c, t, 0, 24, 12, 24, 15, '#43344a', 10);
-            c.translate(0, -b);
-            poly(c, [-12, -26, -46 + S(t) * 5, 24, -36, 22, -30 + S(t, 0.3) * 4, 40, -18, 28, -6, 34], '#a32420');
-            line(c, [-20, -14, -32, 4, -24, 18], '#4c3d52', 14);
-            poly(c, [-22, -26, 24, -26, 20, 26, -16, 26], st);
-            poly(c, [-14, -20, 18, -20, 2, 18], hi);
-            line(c, [2, -20, 2, 20], '#ff7a2e', 3);
-            ell(c, -22, -24, 15, 12, hi, -0.3); ell(c, 26, -24, 14, 12, hi, 0.3);
-            poly(c, [-30, -32, -40, -50, -18, -34], '#c9b7c9'); poly(c, [28, -34, 44, -48, 36, -26], '#c9b7c9');
-            rrect(c, -10, -56, 28, 31, 9, st); poly(c, [-10, -44, 21, -44, 23, -36, -10, -34], '#1a0c16');
-            poly(c, [-8, -52, -24, -74, -2, -58], '#e8dccb'); poly(c, [14, -54, 32, -74, 18, -48], '#e8dccb');
-            line(c, [24, -14, 40, -2, 46, -6], '#4c3d52', 13); ell(c, 47, -7, 8, 8, hi);
-            line(c, [40, 2, 56, -18], '#d8b06a', 6);
-        },
-        glow(c, t) {
-            const b = -Math.abs(S(t)) * 2.5, f = S(t * 2) * 3;
-            poly(c, [46, -10 + b, 58, -20 + b, 84 + f, -74 + b, 70, -40 + b, 66, -62 + b - f, 52, -32 + b], '#ff5a1f');
-            poly(c, [50, -14 + b, 57, -20 + b, 76, -62 + b, 62, -38 + b], '#ffd45a');
-            eye(c, 4, -40 + b, 3, '#ffb03a'); eye(c, 15, -40 + b, 3.4, '#ffb03a');
-            poly(c, [-4, -56 + b, 2 + f, -76 + b, 6, -62 + b, 12 - f, -72 + b, 11, -55 + b], '#ff7a2a');
-        },
-    },
-    elder: {
-        size: 210,
-        body(c, t) {
-            const k = col('elder'), b = S(t) * 2;
-            legs(c, t, 0, 32, 24, 14, 18, dark(k, 0.4), 6);
-            ell(c, -2, 10 + b, 52, 39 - b, k); ell(c, 6, 20, 36, 26, light(k, 0.32));
-            ell(c, 12, -24, 35, 27, k);
-            for (const [x, y, r] of [[-38, -6, 8], [-28, -20, 6], [-44, 10, 6], [-22, 2, 5], [-34, 24, 7], [-10, -40, 5], [44, 8, 6]]) { ell(c, x, y, r, r, mix(k, '#5b7a12', 0.5)); ell(c, x - r * 0.3, y - r * 0.3, r * 0.4, r * 0.4, '#e9ff9a'); }
-            ell(c, 18, -12, 27, 11 + b, '#1d2408');
-            for (let i = 0; i < 6; i++) poly(c, [-6 + i * 8.6, -20, 1 + i * 8.6, -20, -2 + i * 8.6, -9], '#f7ffd8');
-            ell(c, -10, 14, 10, 6, '#1d2408'); ell(c, 30, 24, 11, 6, '#1d2408');
-            ell(c, -4, -46, 11, 11, k); ell(c, 30, -46, 12, 12, k);
-            ell(c, -3, -47, 7.4, 7.4, '#fffbe0'); ell(c, 32, -47, 8.4, 8.4, '#fffbe0');
-        },
-        glow(c, t) {
-            const b = S(t) * 2;
-            ell(c, 18, -8, 17, 4.5 + b, '#c6ff4a'); ell(c, -10, 15, 5, 2.6, '#c6ff4a'); ell(c, 30, 25, 6, 2.6, '#c6ff4a');
-            eye(c, 0, -47, 3.6, '#ff5fa8'); eye(c, 35, -47, 4, '#ff5fa8');
-        },
-    },
-    king: {
-        size: 250,
-        body(c, t) {
-            const f = S(t), y = f * 4;
-            const robe = '#3a3f6e', rl = '#5a62a4';
-            c.beginPath(); c.moveTo(-24, -28 + y);
-            c.quadraticCurveTo(-54, 20, -50 + f * 5, 74);
-            for (let i = 0; i < 6; i++) c.lineTo(-40 + i * 16 + f * 3, i % 2 ? 80 : 62);
-            c.quadraticCurveTo(56, 20, 28, -28 + y); c.fillStyle = robe; c.fill();
-            poly(c, [-8, -26 + y, 14, -26 + y, 20, 64, 2, 72, -12, 62], rl);
-            for (let i = 0; i < 5; i++) line(c, [-9, -12 + i * 10 + y, 16, -14 + i * 10 + y], '#dfe4ff', 3);
-            ell(c, -28, -26 + y, 19, 13, rl, -0.4); ell(c, 32, -26 + y, 19, 13, rl, 0.4);
-            for (const s of [-1, 1]) for (let i = 0; i < 3; i++) poly(c, [s * (22 + i * 8), -32 + y, s * (30 + i * 11), -56 + i * 6 + y, s * (30 + i * 8), -30 + y], '#cfd6ff');
-            for (const s of [-1, 1]) {
-                const hx = s * 62, hy = 2 + S(t, s * 0.2) * 7;
-                ell(c, hx, hy, 11, 10, '#cfd6ff');
-                for (let i = -1; i <= 1; i++) line(c, [hx + i * 6, hy + 6, hx + i * 7 + s * 3, hy + 20], '#cfd6ff', 4.4);
-            }
-            ell(c, 3, -54 + y, 24, 26, '#cfd6ff'); poly(c, [-10, -40 + y, 18, -40 + y, 14, -22 + y, -4, -22 + y], '#cfd6ff');
-            ell(c, 4, -52 + y, 16, 19, '#0d0a24');
-            for (let i = 0; i < 5; i++) poly(c, [-22 + i * 10, -72 + y, -21 + i * 11.5, -98 - (i === 2 ? 16 : i % 2 ? 6 : 0) + y, -12 + i * 10, -73 + y], '#ffd76a');
-            rrect(c, -23, -77 + y, 51, 10, 3, '#ffd76a');
-        },
-        glow(c, t) {
-            const y = S(t) * 4;
-            eye(c, -2, -55 + y, 4, '#7df3ff'); eye(c, 11, -55 + y, 4.4, '#7df3ff');
-            for (let i = 0; i < 3; i++) ell(c, -11 + i * 14, -72 + y, 2.6, 2.6, ['#ff5f8f', '#7df3ff', '#ff5f8f'][i]);
-            ell(c, 4, 10 + y, 5, 5, rgba('#7df3ff', 0.7));
-        },
-    },
+    ...BOSS_ART,
 };
-
-/** Survivors. `look` comes from data/heroes.js. */
-export function heroArt(look) {
-    const { suit, dark: dk, trim, visor, head } = look;
-    return {
-        size: 80,
-        body(c, t, moving) {
-            const k = moving ? 1 : 0, b = moving ? Math.abs(S(t)) * 1.8 : S(t) * 0.5;
-            for (const s of [-1, 1]) {
-                const a = S(t, s > 0 ? 0.5 : 0) * k;
-                line(c, [s * 3.4, 6, s * 3.8 + a * 4.6, 14 - Math.max(0, S(t, s > 0 ? 0.75 : 0.25)) * 3 * k], dk, 5.4);
-                ell(c, s * 3.8 + a * 4.6 + 1.4, 15.4 - Math.max(0, S(t, s > 0 ? 0.75 : 0.25)) * 3 * k, 4, 2.6, '#2a2036');
-            }
-            c.translate(0, -b);
-            // cape or pack
-            if (head === 'hood' || head === 'cowl' || head === 'beak') poly(c, [-5, -8, 3, -8, -4, 13, -9 - S(t) * 2 * k, 11, -13 - S(t) * 2 * k, 13], dk);
-            else rrect(c, -13, -8, 7, 14, 2.4, dk);
-            rrect(c, -8, -8, 16, 17, 5, suit);
-            rrect(c, -3, -5, 9, 9, 2, dk); rrect(c, -1.4, -3.4, 5.8, 2.4, 1, trim);
-            line(c, [-8, 5, 8, 5], '#2a2036', 2.6);
-            ell(c, -6, -6, 4.6, 4, trim); ell(c, 7, -6, 4.2, 4, trim);
-            ell(c, 1, -16, 9.4, 9, head === 'mask' || head === 'spikes' ? '#ffd9b8' : suit);
-            if (head === 'helmet') { c.beginPath(); c.arc(1, -17, 9.8, Math.PI, TAU); c.fillStyle = light(suit, 0.15); c.fill(); rrect(c, -9.6, -18.4, 20.6, 3, 1, trim); rrect(c, 0, -16, 10.4, 5.4, 2, '#1b1430'); }
-            if (head === 'mask') { c.beginPath(); c.arc(1, -17, 10, Math.PI * 0.9, TAU * 1.02); c.fillStyle = dk; c.fill(); rrect(c, 0, -17.6, 11, 5.6, 2, '#1b1430'); ell(c, 7.4, -9.6, 4.4, 3.6, '#8c8598'); ell(c, 7.4, -9.6, 2, 1.6, '#3a3446'); }
-            if (head === 'hood') { poly(c, [-9, -10, -13, -20, -4, -28, 6, -26, 11, -17, 9, -9], dk); ell(c, 3.4, -15.6, 7, 7, '#1b2a40'); line(c, [-8, -10, -11, -20, -3, -26, 6, -24.6, 10.6, -16], trim, 2.4); }
-            if (head === 'cowl') { poly(c, [-9, -8, -11, -20, 0, -31, 9, -22, 11, -8], dk); ell(c, 3.4, -15, 6.6, 7, '#0e0716'); line(c, [-9, -9, -10, -20, 0, -29, 8, -21, 10, -9], trim, 1.8); }
-            if (head === 'spikes') { for (const p of [[-8, -17, -16, -24, -4, -24], [-5, -22, -7, -34, 3, -25], [1, -24, 6, -35, 8, -22], [6, -21, 15, -28, 10, -17]]) poly(c, p, trim); ell(c, 0, -20.6, 9.6, 5.6, trim); rrect(c, -1, -17.6, 12, 4.6, 2, '#1b1430'); }
-            if (head === 'beak') { ell(c, 1, -23, 13.5, 3.4, '#1c1826'); rrect(c, -6, -31, 14, 9, 2, '#1c1826'); rrect(c, -6, -25, 14, 2.4, 0, trim); ell(c, 1, -16, 8.6, 7.4, '#d8cba8'); poly(c, [5, -19, 22, -10, 5, -10.6], '#d8cba8'); ell(c, 4.6, -17, 3.2, 3.2, '#1c1826'); }
-        },
-        glow(c, t, moving) {
-            const b = moving ? -Math.abs(S(t)) * 1.8 : -S(t) * 0.5;
-            if (head === 'helmet' || head === 'mask' || head === 'spikes') { rrect(c, 2, -15.6 + b - (head === 'helmet' ? 0 : 1), 8, 3, 1.4, visor); }
-            else if (head === 'beak') eye(c, 4.8, -17 + b, 1.7, visor);
-            else { eye(c, 1.6, -16 + b, 1.6, visor); eye(c, 6.8, -16 + b, 1.7, visor); }
-        },
-    };
-}
-
-/** Held weapons, drawn pointing right from the player's hand. */
-export function gunArt(kind, color) {
-    const m = '#6c7288', d = '#33374a', hi = '#b9c1d6';
-    const art = {
-        pistol(c) { rrect(c, 4, -3, 14, 5.4, 1.6, m); rrect(c, 5, 1, 4.6, 6, 1.2, d); rrect(c, 14, -2, 5, 3, 0.8, hi); },
-        shotgun(c) { rrect(c, -2, -2, 10, 6, 2, '#8a5a3a'); rrect(c, 6, -3.4, 20, 3.4, 1, m); rrect(c, 6, 0.2, 18, 3, 1, d); rrect(c, 12, -0.6, 7, 4.6, 1.4, '#8a5a3a'); },
-        smg(c) { rrect(c, 0, -3.4, 16, 6.4, 1.6, m); rrect(c, 15, -2, 9, 3.2, 1, d); rrect(c, 7, 2, 4, 9, 1, d); rrect(c, -6, -2, 7, 3, 1, d); },
-        rocket(c) { rrect(c, -8, -5.4, 32, 9.4, 3, '#5a7050'); rrect(c, 22, -6.6, 6, 11.8, 2, d); rrect(c, 4, 3, 4, 6, 1, d); rrect(c, -10, -4, 4, 6.6, 1, d); },
-        flame(c) { rrect(c, -4, -3.4, 16, 7, 2, m); rrect(c, 10, -2, 14, 4, 1, d); ell(c, 25, 0, 3, 3.6, hi); ell(c, 1, 6, 5, 4, color); },
-        laser(c) { rrect(c, -3, -3.6, 18, 7.4, 3, '#e6e8f4'); rrect(c, 14, -2, 10, 4, 1.4, m); ell(c, 5, 0, 2.6, 2.6, color); ell(c, 25, 0, 3, 3, color); },
-        staff(c) { line(c, [-7, 3, 20, 0], '#7a5a3a', 3); ell(c, 22, -0.4, 5, 5, color); ell(c, 21, -1.8, 1.8, 1.6, '#ffffff'); },
-    };
-    return { size: 72, body: art[kind] || art.staff, glow: null };
-}

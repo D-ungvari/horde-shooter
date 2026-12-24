@@ -3,7 +3,7 @@ import { createWorld, step, drainEvents, isWaiting, snapshot, restore, TICK } fr
 import { createBot } from './sim/bot.js';
 import { BIOMES } from './data/biomes.js';
 import { bakeAll } from './render/sprites.js';
-import { Renderer } from './render/renderer.js';
+import { Renderer, pixelsPerUnit } from './render/renderer.js';
 import { Input } from './platform/input.js';
 import * as store from './platform/storage.js';
 import { Audio } from './audio/audio.js';
@@ -24,13 +24,12 @@ class App {
         this.audio = new Audio(this.settings);
         this.mode = 'boot'; // boot | title | play | menu | dying
         this.acc = 0; this.last = 0; this.saveT = 0; this.endT = 0; this.ease = 0;
-        this.quality = { slow: 0, lowered: false };
     }
 
     async boot() {
         const bar = document.querySelector('#boot i');
         const fonts = Promise.all([document.fonts.load('800 20px "Barlow Condensed"'), document.fonts.load('800 20px "Grenze Gotisch"')]).catch(() => {});
-        await bakeAll((k) => { bar.style.width = `${Math.round(k * 100)}%`; });
+        await bakeAll(pixelsPerUnit(screen.width, screen.height, this.settings.quality), (k) => { bar.style.width = `${Math.round(k * 100)}%`; });
         await Promise.race([fonts, new Promise((r) => setTimeout(r, 1500))]);
         this.renderer = new Renderer(this.cv, this.settings);
         this.hud = new Hud(document.getElementById('hud'), this);
@@ -164,7 +163,7 @@ class App {
 
     frame(now) {
         requestAnimationFrame((t) => this.frame(t));
-        const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
+        const raw = Math.max(0, (now - this.last) / 1000), dt = Math.min(0.1, raw);
         this.last = now;
         const pad = this.input.pollPad();
         const live = this.mode === 'play' || this.mode === 'title' || this.mode === 'dying';
@@ -180,7 +179,7 @@ class App {
             m.boss = !!w.boss && this.mode !== 'title' && this.mode !== 'over';
             m.update();
         }
-        if (this.mode === 'play') this.watchQuality(dt);
+        if (this.mode === 'play' && this.renderer.auto.frame(raw)) this.renderer.resize();
     }
 
     advance(dt, pad) {
@@ -224,22 +223,10 @@ class App {
         else if (ev.type === 'victory') this.victoryT = 3.2;
     }
 
-    /** Drop render resolution once if the machine cannot keep up. */
-    watchQuality(dt) {
-        const q = this.quality;
-        if (q.lowered || this.settings.quality === 'low') return;
-        q.slow = Math.max(0, q.slow + (dt > 1 / 38 ? dt : -dt * 2));
-        if (q.slow > 4) {
-            q.lowered = true;
-            this.settings.quality = this.settings.quality === 'high' ? 'medium' : 'low';
-            this.renderer.resize();
-            this.hud.toast('Resolution lowered to keep the game smooth');
-        }
-    }
-
     applySettings() {
         store.saveSettings(this.settings);
         this.audio.applySettings();
+        this.renderer.auto.reset();
         this.resize();
     }
 }

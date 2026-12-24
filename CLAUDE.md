@@ -31,8 +31,14 @@ The simulation talks to the outside only through events: `emit(w, type, x, y, a,
 - Nothing draws paths per enemy. Art is baked to sheets at load in `render/sprites.js`.
 - `w.view.hw/hh` must be set by the app; spawning and culling depend on it.
 
+## Drawing characters
+- Build bodies from `part`, `tube`, `horn`, `leg` and `hand` in `render/model.js`, back to front. Each part inks and shades itself; do not add gradients by hand.
+- Emissive bits go in `glow()` with `lamp` or `flame`. Halos are added after the outline.
+- `size` only has to contain the art: cells are cropped when baked. If something is clipped, raise it. Give common enemies several `looks`.
+- Draw sheets with `drawCell` and pick an enemy's with `enemySheet(e)`.
+
 ## Adding content
 - **Weapon**: entry in `data/weapons.js` with seven level steps, an evolution and the passive it needs; reuse a `pattern` or add a fire function in `sim/weapons.js`; icon in `render/icons.js`; sound in `audio/audio.js`. Tests cover it automatically.
-- **Enemy**: entry in `data/enemies.js`, AI in `sim/enemies.js` if no existing one fits, art in `render/creatures.js`, then a place in `data/waves.js` or a biome.
+- **Enemy**: entry in `data/enemies.js`, AI in `sim/enemies.js` if no existing one fits, a model in `render/creatures.js` (bosses in `creatures.bosses.js`), then a place in `data/waves.js` or a biome.
 - **Elite affix**: entry in `AFFIXES` in `data/enemies.js` and a handler in `affixAI` in `sim/enemies.js`. The ring, HUD explanation and codex entry follow from the data.
 - After changing numbers, run the simulator for several heroes and biomes and look at survival times and damage share.
