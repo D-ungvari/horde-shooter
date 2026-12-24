@@ -10,7 +10,7 @@ import { rollChoices, applyChoice, openChest, banish, MAX_WEAPONS, MAX_PASSIVES 
 import { h, icon, heroArt, enemyArt, pips, num, short } from './dom.js';
 import { itemDef, sourceInfo, killerName, evolutionHints, reactionHint, WEAPONS, EVOLUTIONS, PASSIVES, REACTIONS, STATUS } from './names.js';
 
-const DRAFT_LOCK = 320; // ms before a level-up accepts input, so mashing dash cannot pick for you
+const DRAFT_LOCK = 420; // ms before a level-up accepts input, so mashing dash cannot pick for you
 const SKIP_GOLD = 15;
 
 export class Screens {
@@ -269,7 +269,7 @@ export class Screens {
     // ---- Endings ----------------------------------------------------------
 
     victory(w) {
-        this.show('confirm victory', [enemyArt('king'), h('h2', 'The king is dead'), h('p', `${formatTime(w.time)}, ${num(w.player.kills)} kills. The horde does not seem to have noticed.`),
+        this.show('confirm victory', [enemyArt('king'), h('h2', 'The king is dead'), h('p', `${formatTime(w.time)}, ${num(w.player.kills)} kills. Something is still moving out there.`),
             h('nav', this.btn('Claim victory', () => this.app.finish(), { 'data-first': true }, 'button.btn.big'), this.btn('Keep going', () => this.app.continueEndless()))]);
     }
 

@@ -220,3 +220,16 @@ test('events carry a type and are consumed once', () => {
     assert.ok(n > 0);
     drainEvents(w, () => assert.fail());
 });
+
+test('the king takes the horde with him, and unspent picks survive a reload', () => {
+    const w = arena({ seed: 9 });
+    for (let i = 0; i < 40; i++) spawnEnemy(w, 'shambler', 200 + i * 10, 0);
+    const king = spawnEnemy(w, 'king', 300, 0);
+    kill(w, king, 'pistol');
+    assert.ok(w.won);
+    quiet(w, 120);
+    assert.ok(!w.dead && w.enemies.items.slice(0, w.enemies.count).every((e) => e.dead || e.def.prop));
+    w.pendingLevels = 2; w.pendingChests = 1;
+    const r = restore(JSON.parse(JSON.stringify(snapshot(w))), {});
+    assert.deepEqual([r.pendingLevels, r.pendingChests], [2, 1]);
+});

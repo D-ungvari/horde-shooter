@@ -187,7 +187,7 @@ export class Fx {
         phase(ev) { this.ring(ev.x, ev.y, 260, '#ff4a5a', 0.6, 14); this.addShake(9); this.hitstop = 0.12; this.addFlash(0.3, '#ff4a5a'); this.burst(ev.x, ev.y, 40, 420, 5, 0.8, '#ff8a6a'); },
         boss() { this.addShake(9); },
         warn(ev) { this.warnSide = ev.b; this.warnT = ev.c; },
-        victory() { this.addFlash(0.9, '#ffffff'); this.slowmo = 2; },
+        victory(ev) { this.addFlash(0.9, '#ffffff'); this.slowmo = 2; this.addShake(16); this.ring(ev.x, ev.y, 1700, '#ffd76a', 1.7, 14); this.ring(ev.x, ev.y, 1500, '#ffffff', 1.7, 6); },
         fuse(ev) { this.burst(ev.x, ev.y, 5, 90, 3, 0.4, '#ffd24a'); },
     };
 

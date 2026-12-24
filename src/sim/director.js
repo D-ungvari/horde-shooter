@@ -7,9 +7,11 @@ import { CURVE, BOSS_TIMES, EVENTS, hpScale } from '../data/waves.js';
 import { BOSSES, AFFIXES } from '../data/enemies.js';
 import { emit } from './world.js';
 import { spawnEnemy } from './enemies.js';
+import { kill } from './combat.js';
 
 const MARGIN = 55;
 const WARN = 1.3;
+const SWEEP_TIME = 1.7, SWEEP_R = 1700; // fx.victory draws a ring with the same easing
 
 /** Sample the curve at minute m. */
 export function sampleCurve(m) {
@@ -24,6 +26,7 @@ export function createDirector(w) {
     const d = {
         acc: 0, bossIdx: 0, urnT: 6, recycleT: 0,
         next: EVENTS.map((e) => e.at),
+        sweep: null, // the shockwave of the king's death, taking the horde with it
         pending: [], // announced set pieces about to land
 
         hpMul: () => hpScale(w.minutes) * w.biome.scale,
@@ -31,7 +34,13 @@ export function createDirector(w) {
         bossDown(world, e) {
             if (world.boss === e) world.boss = null;
             emit(world, 'bossdown', e.x, e.y, e);
-            if (e.def.id === 'king' && !world.won) { world.won = true; emit(world, 'victory', e.x, e.y); }
+            if (e.def.id === 'king' && !world.won) {
+                world.won = true;
+                world.player.inv = Math.max(world.player.inv, 5);
+                d.pending.length = 0;
+                d.sweep = { x: e.x, y: e.y, t: 0 };
+                emit(world, 'victory', e.x, e.y);
+            }
         },
         save: () => ({ bossIdx: d.bossIdx, next: d.next }),
         load(s) { d.bossIdx = s.bossIdx; d.next = s.next; },
@@ -143,6 +152,19 @@ function wall(w, side) {
 
 export function updateDirector(w, dt) {
     const d = w.director, m = w.minutes;
+    if (d.sweep) {
+        const s = d.sweep;
+        s.t += dt;
+        const r = SWEEP_R * (1 - (1 - Math.min(1, s.t / SWEEP_TIME)) ** 3);
+        for (let i = 0; i < w.enemies.count; i++) {
+            const e = w.enemies.items[i];
+            if (!e.dead && !e.def.boss && Math.hypot(e.x - s.x, e.y - s.y) < r) kill(w, e, 'bomb');
+        }
+        w.bolts.clear();
+        if (s.t > SWEEP_TIME) d.sweep = null;
+        return;
+    }
+    if (w.won && !w.endless) return; // nothing new until the player chooses to go on
     if (w.tick === 1 && m < 0.1) ring(w, 'shambler', 7, 330); // something to shoot straight away
 
     // Bosses. After the king falls the schedule loops for endless mode.

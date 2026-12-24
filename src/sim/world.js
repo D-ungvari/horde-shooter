@@ -121,6 +121,7 @@ export function snapshot(w) {
     const p = w.player;
     return {
         v: 2, seed: w.rng.s, biome: w.biomeId, time: w.time, endless: w.endless, won: w.won,
+        pending: [w.pendingLevels, w.pendingChests],
         director: w.director.save(),
         found: [...w.found], stats: w.stats, best: { chain: w.chain.best, streak: w.streak.best },
         player: {
@@ -146,6 +147,7 @@ export function restore(snap, meta) {
     w.minutes = w.time / 60;
     w.endless = snap.endless;
     w.won = snap.won;
+    [w.pendingLevels, w.pendingChests] = snap.pending || [0, 0];
     w.found = new Set(snap.found);
     w.stats = snap.stats;
     w.chain.best = snap.best.chain;

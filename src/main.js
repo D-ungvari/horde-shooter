@@ -12,6 +12,7 @@ import { Screens } from './ui/screens.js';
 
 const MAX_CATCHUP = 5; // ticks per frame before we let the game slow down instead
 const AUTOSAVE = 10;
+const EASE_IN = 0.45; // seconds to ramp back to full speed after a menu
 
 class App {
     constructor() {
@@ -22,7 +23,7 @@ class App {
         this.input = new Input(this.cv, this.settings);
         this.audio = new Audio(this.settings);
         this.mode = 'boot'; // boot | title | play | menu | dying
-        this.acc = 0; this.last = 0; this.saveT = 0; this.endT = 0;
+        this.acc = 0; this.last = 0; this.saveT = 0; this.endT = 0; this.ease = 0;
         this.quality = { slow: 0, lowered: false };
     }
 
@@ -39,6 +40,7 @@ class App {
         const wake = () => { this.audio.unlock(); this.updateMusic(); };
         addEventListener('pointerdown', wake); addEventListener('keydown', wake);
         document.addEventListener('visibilitychange', () => { if (document.hidden) { this.suspend(); if (this.mode === 'play') this.pause(); } });
+        addEventListener('blur', () => { if (this.mode === 'play') this.pause(); });
         addEventListener('pagehide', () => this.suspend());
         this.input.onPress = (code, e) => this.press(code, e);
 
@@ -85,9 +87,17 @@ class App {
 
     start(hero, biome) {
         Object.assign(this.profile, { hero, biome });
+        this.bankSaved();
         store.saveProfile(this.profile);
-        store.clearRun();
         this.begin(createWorld({ hero, biome, seed: (Math.random() * 2 ** 31) | 0, meta: this.profile.upgrades }));
+    }
+    /** Starting over ends the run that was waiting, but its gold is still earned. */
+    bankSaved() {
+        const snap = store.loadRun();
+        if (!snap) return;
+        const { gold } = store.bankRun(this.profile, restore(snap, this.profile.upgrades));
+        store.clearRun();
+        this.hud.toast(`${gold.toLocaleString('en')} gold banked from your last run`);
     }
     resumeSaved() {
         const snap = store.loadRun();
@@ -96,7 +106,7 @@ class App {
     begin(w) {
         this.setWorld(w);
         this.seen = new Set();
-        this.saveT = 0; this.endT = 0; this.victoryT = 0;
+        this.saveT = 0; this.endT = 0; this.victoryT = w.won && !w.endless ? 0.8 : 0;
         this.input.consumeDash();
         this.hud.reset(w);
         this.play();
@@ -105,6 +115,8 @@ class App {
     play() {
         this.mode = 'play';
         this.last = performance.now();
+        this.ease = EASE_IN;
+        this.input.consumeDash();
         this.screens.close();
         this.hud.show(true);
         this.updateMusic();
@@ -113,7 +125,8 @@ class App {
     openMenu(show) { this.mode = 'menu'; show(); this.updateMusic(); }
 
     suspend() {
-        if (this.world && (this.mode === 'play' || this.mode === 'menu') && !this.world.dead && !this.banked) store.saveRun(snapshot(this.world));
+        if (this.mode === 'dying') this.finish(); // leaving mid-death must not cost the gold
+        if (this.world && (this.mode === 'play' || this.mode === 'menu') && !this.world.dead) store.saveRun(snapshot(this.world));
     }
     quitToTitle() { this.suspend(); this.title(); }
 
@@ -123,9 +136,7 @@ class App {
         for (const id of this.seen) if (!p.codex.enemies.includes(id)) p.codex.enemies.push(id);
         const result = store.bankRun(p, w);
         store.clearRun();
-        this.banked = true;
         this.openMenu(() => { this.hud.show(false); this.screens.summary(w, result); });
-        this.banked = false;
         this.mode = 'over';
     }
     continueEndless() { this.world.endless = true; this.play(); }
@@ -174,7 +185,8 @@ class App {
 
     advance(dt, pad) {
         const w = this.world, fx = this.renderer.fx, bot = this.mode === 'title';
-        const simDt = fx.warp(dt);
+        let simDt = fx.warp(dt);
+        if (!bot && this.ease > 0) { simDt *= 1 - 0.75 * (this.ease / EASE_IN); this.ease -= dt; }
         this.acc += simDt;
         let n = 0;
         while (this.acc >= TICK) {
@@ -185,7 +197,7 @@ class App {
             this.acc -= TICK;
             drainEvents(w, (ev) => this.event(ev, bot));
             if (bot) { w.player.hp = w.player.maxHp; if (isWaiting(w)) this.bot.resolve(w); if (w.minutes > 9) { this.title(); return; } }
-            else if (w.dead || isWaiting(w)) { this.acc = 0; break; }
+            else if (w.dead || (isWaiting(w) && !(this.victoryT > 0))) { this.acc = 0; break; }
         }
         fx.update(simDt || dt * 0.15);
         fx.ambient(w, this.renderer.view, simDt);
