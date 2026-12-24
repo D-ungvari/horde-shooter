@@ -158,6 +158,21 @@ test('each boss fights, takes damage and dies, and the king ends the run', () =>
     }
 });
 
+test('elite affixes: wardens shield, heralds hurry, volatiles burst', () => {
+    const w = arena({ seed: 4 });
+    const a = spawnEnemy(w, 'shambler', 400, 0), far = spawnEnemy(w, 'shambler', -400, 0);
+    const boss = spawnEnemy(w, 'brute', 430, 30, { elite: true, affix: 'warden' });
+    quiet(w, 40);
+    assert.ok(a.ward > 0 && far.ward <= 0 && boss.ward <= 0);
+    kill(w, boss, 'pistol'); quiet(w, 40);
+    assert.ok(a.ward <= 0, 'shield lapses');
+    const h = spawnEnemy(w, 'brute', a.x, 40, { elite: true, affix: 'herald' });
+    quiet(w, 40); assert.ok(a.haste > 0);
+    kill(w, h, 'pistol');
+    kill(w, spawnEnemy(w, 'brute', 300, 40, { elite: true, affix: 'volatile' }), 'pistol');
+    assert.equal(w.bolts.count, 16);
+});
+
 test('pickups do what they say', () => {
     const w = arena({ seed: 2 });
     for (let i = 0; i < 20; i++) spawnEnemy(w, 'shambler', 400, i * 10);

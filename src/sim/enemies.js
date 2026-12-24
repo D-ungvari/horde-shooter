@@ -1,6 +1,6 @@
 /** Enemy spawning, movement, crowd physics and statuses. Bosses live in bosses.js. */
 import { TAU } from '../core/math.js';
-import { getEnemyDef } from '../data/enemies.js';
+import { getEnemyDef, AFFIXES, HASTE } from '../data/enemies.js';
 import { hpScale, bossHpScale, dmgScale, speedScale } from '../data/waves.js';
 import { emit } from './world.js';
 import { hurt, kill, DOT } from './combat.js';
@@ -11,7 +11,7 @@ import { bossAI } from './bosses.js';
 
 export function createEnemy() {
     return {
-        uid: 0, def: null, dead: false, elite: false,
+        uid: 0, def: null, dead: false, elite: false, affix: null, ward: 0, haste: 0,
         x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, kx: 0, ky: 0, r: 10,
         hp: 1, maxHp: 1, hpMul: 1, dmgMul: 1, speed: 0, kbr: 0,
         ang: 0, phase: 0, flash: 0, spawnT: 0, age: 0,
@@ -24,13 +24,14 @@ export function createEnemy() {
     };
 }
 
-export function spawnEnemy(w, id, x, y, { elite = false, march = null, instant = false } = {}) {
+export function spawnEnemy(w, id, x, y, { elite = false, affix = null, march = null, instant = false } = {}) {
     const e = w.enemies.acquire();
     if (!e) return null;
     const def = getEnemyDef(id);
     const m = w.minutes, k = w.biome.scale;
     e.uid = w.nextUid++;
     e.def = def; e.dead = false; e.elite = elite;
+    e.affix = affix; e.ward = 0; e.haste = 0;
     e.x = e.px = x; e.y = e.py = y;
     e.vx = e.vy = e.kx = e.ky = 0;
     e.hpMul = (def.boss ? bossHpScale(m) : def.prop ? 1 : hpScale(m)) * (def.prop ? 1 : k);
@@ -66,6 +67,7 @@ export function updateEnemies(w, dt) {
         if (e.spawnT > 0) { e.spawnT -= dt; continue; }
 
         if (e.burn > 0 || e.poison > 0 || e.dotSum > 0) { tickDots(w, e, dt); if (e.dead) continue; }
+        if (e.affix) affixAI[e.affix](w, e, dt);
         const move = tickStatuses(e, dt);
 
         const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
@@ -125,8 +127,26 @@ function tickStatuses(e, dt) {
     if (e.shock > 0) e.shock -= dt;
     if (e.frostburn > 0) e.frostburn -= dt;
     if (e.overloadCd > 0) e.overloadCd -= dt;
+    if (e.ward > 0) e.ward -= dt;
+    if (e.haste > 0) { e.haste -= dt; move *= HASTE; }
     return move;
 }
+
+const auraBuf = [];
+/** Refresh a short timer on everything in range; it lapses by itself when the elite dies. */
+function aura(w, e, key) {
+    if ((w.tick + e.uid) % 12) return;
+    for (const o of w.grid.query(e.x, e.y, AFFIXES[e.affix].radius, auraBuf)) if (!o.affix && !o.def.boss) o[key] = 0.3;
+}
+export function burstShots(w, e, n) {
+    for (let i = 0; i < n; i++) spawnBolt(w, e.x, e.y, (i / n) * TAU + e.phase, 150, 11 * e.dmgMul, e.def.id);
+    emit(w, 'spit', e.x, e.y);
+}
+const affixAI = {
+    warden: (w, e) => aura(w, e, 'ward'),
+    herald: (w, e) => aura(w, e, 'haste'),
+    volatile(w, e, dt) { e.phase += dt * 0.7; if ((e.cd2 -= dt) <= 0) { if (e.age > 1) burstShots(w, e, 10); e.cd2 = 3; } },
+};
 
 /** Soft crowd separation. Heavier bodies shove lighter ones. */
 function separate(w, e) {

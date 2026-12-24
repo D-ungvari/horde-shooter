@@ -9,7 +9,7 @@ const BASE_HP = 100;
 
 /** XP needed to go from `level` to the next. */
 export function xpForLevel(level) {
-    return Math.floor(5 + level * 6 + Math.pow(level, 2.25) * 0.48);
+    return Math.floor(level * 4.5 + Math.pow(level, 2.27) * 0.45);
 }
 
 /**

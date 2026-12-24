@@ -1,5 +1,6 @@
 /** In-run overlay. Writes to the DOM only when a value actually changes. */
 import { formatTime, clamp } from '../core/math.js';
+import { AFFIXES } from '../data/enemies.js';
 import { REACTIONS } from '../data/reactions.js';
 import { h, icon, num, short } from './dom.js';
 import { itemDef } from './names.js';
@@ -28,13 +29,13 @@ export class Hud {
         );
         this.mapC = e.map.getContext('2d');
         this.timers = { banner: 0, found: 0 };
-        this.queue = [];
+        this.queue = []; this.met = new Set(); // affixes already explained this run
         this.mapT = 0; this.lag = 1;
     }
 
     show(on) { this.root.hidden = !on; }
     reset(w) {
-        this.cache = {}; this.queue.length = 0; this.lag = 1;
+        this.cache = {}; this.queue.length = 0; this.lag = 1; this.met = new Set();
         for (const k of ['banner', 'found', 'chain', 'streak', 'boss']) this.el[k].hidden = true;
         this.timers = { banner: 0, found: 0 };
         this.build = '';
@@ -63,6 +64,7 @@ export class Hud {
         else if (ev.type === 'bossdown') this.banner('Slain', ev.a.def.name, 'win', 2.6);
         else if (ev.type === 'discover') this.queue.push(ev.a);
         else if (ev.type === 'pickup' && LABEL[ev.a]) this.banner(LABEL[ev.a], null, 'pick', 1.3);
+        else if (ev.type === 'affix' && !this.met.has(ev.a)) { this.met.add(ev.a); this.queue.push(ev.a); }
         else if (ev.type === 'revive') this.banner('Last stand', 'You get one', 'win', 2.4);
     }
 
@@ -103,8 +105,8 @@ export class Hud {
     }
 
     discovery(id) {
-        const r = REACTIONS[id], e = this.el.found;
-        e.replaceChildren(h('small', 'Reaction discovered'), h('strong', r.name), h('span', r.desc));
+        const r = REACTIONS[id] || AFFIXES[id], e = this.el.found;
+        e.replaceChildren(h('small', REACTIONS[id] ? 'Reaction discovered' : 'Elite incoming'), h('strong', r.name), h('span', r.desc));
         e.style.setProperty('--c', r.color);
         e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
         this.timers.found = 4;

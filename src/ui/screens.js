@@ -3,7 +3,7 @@ import { formatTime } from '../core/math.js';
 import { HEROES } from '../data/heroes.js';
 import { BIOMES } from '../data/biomes.js';
 import { UPGRADES } from '../data/meta.js';
-import { ENEMIES, BOSSES } from '../data/enemies.js';
+import { ENEMIES, BOSSES, AFFIXES } from '../data/enemies.js';
 import { MAX_WEAPON_LEVEL } from '../data/weapons.js';
 import { MAX_PASSIVE_LEVEL } from '../data/passives.js';
 import { rollChoices, applyChoice, openChest, banish, MAX_WEAPONS, MAX_PASSIVES } from '../sim/draft.js';
@@ -130,8 +130,8 @@ export class Screens {
                 const known = c.weapons.includes(id) || c.weapons.includes(w.evolvesTo), evo = EVOLUTIONS[w.evolvesTo], evoKnown = c.weapons.includes(w.evolvesTo);
                 return h('div.entry.wide', { style: { '--c': w.color } }, icon(id, known ? '' : 'dim'), h('div', h('b', w.name), h('p', w.desc), h('p.evo', icon(w.needs), `With ${PASSIVES[w.needs].name}: `, h('b', evoKnown ? evo.name : 'unknown'), evoKnown && icon(w.evolvesTo))));
             })),
-            bestiary: () => h('div.grid', [...Object.values(ENEMIES).filter((e) => !e.prop), ...Object.values(BOSSES)].map((e) => c.enemies.includes(e.id)
-                ? h('div.entry.beast', { style: { '--c': e.color } }, enemyArt(e.id), h('div', h('b', e.name), h('p', e.desc || e.title))) : unknown(e.boss ? 'A boss you have not killed yet' : 'Kill one to learn about it'))),
+            bestiary: () => [h('div.statuses', Object.values(AFFIXES).map((a) => h('p', { style: { '--c': a.color } }, h('b', `${a.name} elite`), ' ', a.desc))), h('div.grid', [...Object.values(ENEMIES).filter((e) => !e.prop), ...Object.values(BOSSES)].map((e) => c.enemies.includes(e.id)
+                ? h('div.entry.beast', { style: { '--c': e.color } }, enemyArt(e.id), h('div', h('b', e.name), h('p', e.desc || e.title))) : unknown(e.boss ? 'A boss you have not killed yet' : 'Kill one to learn about it')))],
         }[tab]();
         this.show('codex', [
             this.header('Codex', () => this.title()),

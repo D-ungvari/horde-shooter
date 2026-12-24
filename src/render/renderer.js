@@ -4,6 +4,7 @@ import { Fx } from './fx.js';
 import { Lighting } from './lighting.js';
 import { sheets, gunSprite, glow, shape, FRAMES, V_FLASH, V_FROZEN } from './sprites.js';
 import { bakeGround, bakeProps, forProps, GROUND_UNITS } from './scenery.js';
+import { AFFIXES } from '../data/enemies.js';
 import { getIcon } from './icons.js';
 import { getWeaponDef, WEAPONS } from '../data/weapons.js';
 import { ell, poly, line, rgba, light, dark, canvas } from './draw.js';
@@ -177,6 +178,13 @@ export class Renderer {
             if (this.sees(e.dx, e.dy, e.r * 2.4)) { e.sort = e.dy + e.r; order.push(e); }
         }
         order.sort(bySort);
+        for (const e of order) if (e.affix) {
+            const A = AFFIXES[e.affix], r = A.radius || e.r * 2.2;
+            c.strokeStyle = c.fillStyle = A.color; c.lineWidth = 3;
+            c.beginPath(); c.arc(e.dx, e.dy, r, 0, TAU);
+            c.globalAlpha = 0.1; c.fill();
+            c.globalAlpha = 0.8; c.setLineDash([18, 12]); c.lineDashOffset = -T * 30; c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+        }
         const sh = SHADOW().img;
         for (const e of order) { const r = e.r * 0.95; c.drawImage(sh, e.dx - r, e.dy + e.r * 1.05 - r * 0.4, r * 2, r * 0.8); }
         c.drawImage(sh, px - 13, py + 11, 26, 10);
@@ -203,10 +211,11 @@ export class Renderer {
         if (e.elite) {
             const r = e.r * 2.5;
             c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6 + 0.15 * Math.sin(T * 6);
-            c.drawImage(glow('#ffb52e'), x - r, y - r, r * 2, r * 2);
+            c.drawImage(glow(e.affix ? AFFIXES[e.affix].color : '#ffb52e'), x - r, y - r, r * 2, r * 2);
             c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
         }
         c.drawImage(sh.img, f * sh.px, row * sh.px, sh.px, sh.px, x - ww / 2, y - hh / 2 + (s - hh) * 0.4, ww, hh);
+        if (e.ward > 0) { const r = e.r * 1.75; c.drawImage(BUBBLE().img, x - r, y - r, r * 2, r * 2); }
         if (e.stun > 0.05) for (let i = 0; i < 3; i++) { const a = T * 7 + i * TAU / 3; ell(c, x + Math.cos(a) * e.r * 0.8, y - e.r * 1.4 + Math.sin(a) * 4, 2, 2, '#ffe95a'); }
         if (e.elite && e.hp < e.maxHp) { const bw = e.r * 2.2; c.fillStyle = 'rgba(12,5,20,0.8)'; c.fillRect(x - bw / 2 - 1, y - e.r * 1.9 - 1, bw + 2, 6); c.fillStyle = '#ffb52e'; c.fillRect(x - bw / 2, y - e.r * 1.9, bw * Math.max(0, e.hp / e.maxHp), 4); }
     }
@@ -410,6 +419,7 @@ function blit(c, s, x, y, rot, k) { const z = s.size * k; c.save(); c.translate(
 
 const GEMC = [['#4dffb0', 13], ['#4dc9ff', 16], ['#c67dff', 20], ['#ffcf4a', 25]];
 const GEM = (t) => shape('gem' + t, GEMC[t][1] + 8, (c) => { const s = GEMC[t][1] / 2, k = GEMC[t][0]; poly(c, [0, -s, s * 0.7, 0, 0, s, -s * 0.7, 0], k); poly(c, [0, -s, 0, s, -s * 0.7, 0], light(k, 0.55)); }, { shade: 0.4 });
+const BUBBLE = () => shape('bubble', 40, (c) => { c.globalAlpha = 0.2; ell(c, 0, 0, 18, 18, '#5fc7ff'); c.globalAlpha = 0.85; c.strokeStyle = '#a8e6ff'; c.lineWidth = 1.8; c.beginPath(); c.arc(0, 0, 18, 0, TAU); c.stroke(); c.globalAlpha = 0.9; ell(c, -7, -8, 4, 2.4, '#ffffff', -0.7); }, { raw: true });
 const SHADOW = () => shape('shadow', 24, (c) => { c.globalAlpha = 0.34; ell(c, 0, 0, 12, 12, '#0c0514'); }, { raw: true });
 const SAW = (k) => shape('saw' + k, 36, (c) => { const p = []; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, r = i % 2 ? 10 : 15; p.push(Math.cos(a) * r, Math.sin(a) * r); } poly(c, p, k); ell(c, 0, 0, 5, 5, '#535a72'); ell(c, 0, 0, 2, 2, '#fff'); });
 const BOOMERANG = (k) => shape('boom' + k, 44, (c) => { line(c, [-11, 9, 0, -8, 11, 9], k, 8); line(c, [-10, 7, 0, -8, 10, 7], light(k, 0.5), 2.4); });

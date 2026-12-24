@@ -44,7 +44,7 @@ export const EVENTS = [
 ];
 
 /** Health multiplier for regular enemies at a given minute. */
-export const hpScale = (m) => 1 + 0.15 * m + 0.03 * m * m + 0.014 * m * m * m + (m > 15 ? Math.pow(m - 15, 2) * 0.9 : 0);
+export const hpScale = (m) => 1 + 0.2 * m + 0.02 * m * m + 0.003 * m * m * m + 0.0011 * m * m * m * m + (m > 15 ? Math.pow(m - 15, 2) * 0.9 : 0);
 /** Boss health also grows with time, on top of its much larger base. */
 export const bossHpScale = (m) => 1 + 0.1 * m * m;
 export const dmgScale = (m) => 1 + 0.05 * m + 0.004 * m * m + (m > 15 ? (m - 15) * 0.12 : 0);

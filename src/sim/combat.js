@@ -4,6 +4,8 @@
  * and stats behave the same whatever caused them.
  */
 import { STATUS } from '../data/reactions.js';
+import { WARD } from '../data/enemies.js';
+import { burstShots } from './enemies.js';
 import { emit } from './world.js';
 import { onStatus, onShockedHit, onDeathReactions } from './reactions.js';
 import { dropLoot } from './pickups.js';
@@ -22,6 +24,7 @@ export function hurt(w, e, dmg, src, flags = 0, status = null, kb = 0, kx = 0, k
     if (e.dead) return false;
     const p = w.player;
     let crit = false;
+    if (e.ward > 0) dmg *= WARD;
     if (e.burn > 0) dmg *= 1 + p.burnAmp;
     if (e.freeze > 0) dmg *= 1 + p.freezeAmp;
     if (flags & DIRECT) {
@@ -108,6 +111,7 @@ export function kill(w, e, src) {
     dropLoot(w, e);
     onDeathReactions(w, e);
 
+    if (e.affix === 'volatile') burstShots(w, e, 16);
     if (def.blast) explode(w, e);
     if (def.trail) spawnZone(w, 'lava', e.x, e.y, 34, 3.2, { dmg: def.dmg * 0.7 * e.dmgMul, hostile: true });
 }

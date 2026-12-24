@@ -4,7 +4,7 @@
  */
 import { TAU, lerp, clamp } from '../core/math.js';
 import { CURVE, BOSS_TIMES, EVENTS, hpScale } from '../data/waves.js';
-import { BOSSES } from '../data/enemies.js';
+import { BOSSES, AFFIXES } from '../data/enemies.js';
 import { emit } from './world.js';
 import { spawnEnemy } from './enemies.js';
 
@@ -104,10 +104,11 @@ const SET_PIECES = {
         return () => {
             const { mix } = sampleCurve(w.minutes);
             const pool = Object.keys(mix).filter((k) => k !== 'swarmer' && k !== 'exploder');
-            const n = w.minutes < 5 ? 1 : w.minutes < 10 ? 2 : 3;
+            const n = w.minutes < 5 ? 1 : w.minutes < 9 ? 2 : w.minutes < 12 ? 3 : 4;
             for (let i = 0; i < n; i++) {
                 edgePoint(w, side, w.rng.range(0.2, 0.8), pt);
-                spawnEnemy(w, resolveId(w, w.rng.pick(pool)), pt.x, pt.y, { elite: true });
+                const affix = w.minutes > 4 && w.rng.chance(0.5 + w.minutes * 0.03) ? w.rng.pick(Object.keys(AFFIXES)) : null;
+                if (spawnEnemy(w, resolveId(w, w.rng.pick(pool)), pt.x, pt.y, { elite: true, affix }) && affix) emit(w, 'affix', pt.x, pt.y, affix);
             }
             emit(w, 'elite', pt.x, pt.y);
         };
@@ -142,6 +143,7 @@ function wall(w, side) {
 
 export function updateDirector(w, dt) {
     const d = w.director, m = w.minutes;
+    if (w.tick === 1 && m < 0.1) ring(w, 'shambler', 7, 330); // something to shoot straight away
 
     // Bosses. After the king falls the schedule loops for endless mode.
     if (d.bossIdx < BOSS_TIMES.length ? m >= BOSS_TIMES[d.bossIdx] : w.endless && !w.boss && m >= 17 + (d.bossIdx - BOSS_TIMES.length) * 1.5) {

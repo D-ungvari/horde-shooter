@@ -26,6 +26,15 @@ export const BOSSES = {
     king:     { name: 'The Hollow King', title: 'The horde has a master',          hp: 5200, speed: 58, dmg: 32, r: 56, xp: 300, kbr: 1,    ai: 'king',     color: '#cfd6ff' },
 };
 
+/** Elites can carry one of these from minute 4. Each asks the player to pick a target. */
+export const AFFIXES = {
+    warden:   { name: 'Warden',   color: '#5fc7ff', radius: 190, desc: 'Shields everything near it. Kill it first.' },
+    herald:   { name: 'Herald',   color: '#ff5a4a', radius: 210, desc: 'Drives the horde around it into a sprint.' },
+    volatile: { name: 'Volatile', color: '#ff6fc0', radius: 0,   desc: 'Fires in every direction, and once more when it dies.' },
+};
+export const WARD = 0.4;   // damage taken under a Warden
+export const HASTE = 1.5;  // speed near a Herald
+
 for (const [id, d] of Object.entries(ENEMIES)) { d.id = id; d.boss = false; }
 for (const [id, d] of Object.entries(BOSSES)) { d.id = id; d.boss = true; }
 
