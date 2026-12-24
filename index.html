@@ -1,88 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+    <meta name="theme-color" content="#180a24">
+    <meta name="description" content="A survival shooter in the browser: one survivor, a thousand monsters, fifteen minutes.">
     <title>Horde Shooter</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="preload" href="fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
-    <div id="game-container">
-        <canvas id="game-canvas"></canvas>
-
-        <div id="menu-screen" class="overlay">
-            <div class="menu-content">
-                <h1>Horde Shooter</h1>
-                <p class="subtitle">Survive the onslaught</p>
-                <p class="gold-display">Gold: <span id="menu-gold">0</span></p>
-                <div class="biome-selector">
-                    <div class="biome-btn selected" data-biome="graveyard" onclick="window.__selectBiome('graveyard')">
-                        <div class="biome-icon">&#x1FAA6;</div>
-                        <div class="biome-name">Graveyard</div>
-                    </div>
-                    <div class="biome-btn" data-biome="volcano" onclick="window.__selectBiome('volcano')">
-                        <div class="biome-icon">&#x1F30B;</div>
-                        <div class="biome-name">Volcano</div>
-                    </div>
-                    <div class="biome-btn" data-biome="void" onclick="window.__selectBiome('void')">
-                        <div class="biome-icon">&#x1F300;</div>
-                        <div class="biome-name">The Void</div>
-                    </div>
-                </div>
-                <div class="menu-buttons">
-                    <button id="continue-btn" class="btn-primary" onclick="window.__continueRun()" style="display:none">Continue</button>
-                    <button id="start-btn" class="btn-primary" onclick="window.__startGame()">New Game</button>
-                    <button id="shop-btn" class="btn-secondary" onclick="window.__showShop()">Upgrades</button>
-                </div>
-                <div class="controls-info">
-                    <p>WASD / Arrows &mdash; Move</p>
-                    <p>Mouse &mdash; Aim &amp; Shoot</p>
-                    <p>ESC &mdash; Pause</p>
-                </div>
-            </div>
-        </div>
-
-        <div id="shop-screen" class="overlay shop" style="display:none">
-            <h2>Permanent Upgrades</h2>
-            <p class="gold-display">Gold: <span id="menu-gold-shop">0</span></p>
-            <div id="shop-items" class="shop-grid">
-                <!-- Dynamically populated -->
-            </div>
-            <button class="btn-secondary" onclick="window.__hideShop()">Back</button>
-        </div>
-
-        <div id="pause-screen" class="overlay" style="display:none">
-            <h1>Paused</h1>
-            <p class="prompt">Press ESC to Resume</p>
-            <p class="subtitle" style="margin-top: 8px;">Game saved automatically</p>
-            <div id="combo-discoveries" style="margin-top: 12px; font-size: 11px; color: #FF8844; max-height: 80px; overflow-y: auto;"></div>
-            <button class="btn-secondary" style="margin-top: 16px;" onclick="window.__quitToMenu()">Quit to Menu</button>
-        </div>
-
-        <div id="levelup-screen" class="overlay levelup" style="display:none">
-            <h2>Level Up!</h2>
-            <div id="levelup-choices" class="choices-row">
-                <!-- Dynamically populated -->
-            </div>
-        </div>
-
-        <div id="gameover-screen" class="overlay gameover" style="display:none">
-            <h1>Game Over</h1>
-            <p class="final-score-big">Score: <span id="final-score">0</span></p>
-            <p class="final-stats">
-                Kills: <span id="final-kills">0</span> &nbsp;|&nbsp;
-                Level: <span id="final-level">1</span> &nbsp;|&nbsp;
-                Survived: <span id="final-time">0:00</span>
-            </p>
-            <p class="gold-earned" id="final-gold">+0</p>
-            <p class="unlock-msg" id="unlock-msg" style="display:none"></p>
-            <div class="menu-buttons">
-                <button id="play-again" class="btn-primary" onclick="window.__startGame()">Play Again</button>
-                <button class="btn-secondary" onclick="window.__returnToMenu()">Menu</button>
-            </div>
-        </div>
-    </div>
-
-    <script type="module" src="js/main.js"></script>
+    <canvas id="game" aria-label="Game view"></canvas>
+    <div id="hud" hidden></div>
+    <main id="screen"></main>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="boot"><h1>Horde Shooter</h1><div class="bar"><i></i></div><p>Raising the dead</p></div>
+    <noscript>Horde Shooter needs JavaScript.</noscript>
+    <script type="module" src="src/main.js"></script>
 </body>
 </html>

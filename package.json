@@ -1,0 +1,12 @@
+{
+  "name": "horde-shooter",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Roguelike survival shooter. Vanilla JS, Canvas 2D, no build step, no dependencies.",
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node --test tests/*.test.js",
+    "sim": "node tools/simulate.js"
+  }
+}

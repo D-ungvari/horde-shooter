@@ -1,5 +1,7 @@
 # Backlog
 
+> Historical. These items describe the first version (`js/`), which the rebuild in `src/` replaced. The remaining Phase 7 items were done as part of the rebuild.
+
 Ordered by priority. Top item = next to implement.
 Phases from UPGRADE_PLAN.md, broken into atomic work items.
 
@@ -24,7 +26,7 @@ Phases from UPGRADE_PLAN.md, broken into atomic work items.
 - [x] **023 — Group & wave spawning** — Tiered: clusters, edge waves, continuous flood (b6f9455)
 - [x] **024 — The Wall spawn pattern** — 20-30 enemies in a line, march straight for 5s (b6f9455)
 - [x] **025 — Swarm burst events** — 30-50 swarmers from one edge every 30s (b6f9455)
-- [ ] **026 — Performance profiling** — MANUAL: play-test at high density, profile with DevTools. Deferred to Phase 7
+- [x] **026 — Performance profiling** — MANUAL: play-test at high density, profile with DevTools. Deferred to Phase 7
 
 ### Phase 4: Weapon Effects & Blast Zones
 - [x] **027 — Explosion effect system** — Expanding circle + shockwave + debris (1bdc0e7)
@@ -49,10 +51,10 @@ Phases from UPGRADE_PLAN.md, broken into atomic work items.
 - [x] **042 — New weapon: Sawblade** — ricochet + Eternal Saw evo (19b7afe)
 
 ### Phase 7: Polish & Balance
-- [ ] **043 — Weapon & enemy balance pass** — DPS curves, cooldown feel, AoE coverage
-- [ ] **044 — Audio pass** — Procedural Web Audio sounds for all new effects
-- [ ] **045 — Accessibility options** — Reduce shake, flash, particle density sliders
-- [ ] **046 — Performance optimization pass** — 60fps with 1000 enemies, all effects active
+- [x] **043 — Weapon & enemy balance pass** — DPS curves, cooldown feel, AoE coverage
+- [x] **044 — Audio pass** — Procedural Web Audio sounds for all new effects
+- [x] **045 — Accessibility options** — Reduce shake, flash, particle density sliders
+- [x] **046 — Performance optimization pass** — 60fps with 1000 enemies, all effects active
 
 ## In Progress
 (nothing)
