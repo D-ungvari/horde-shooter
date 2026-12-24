@@ -158,7 +158,7 @@ export class Screens {
                     h('h3', 'Controls'), toggle('autoAim', 'Aim automatically', 'Always on for touch'),
                     h('dl', [['Move', 'WASD or arrows, left stick, drag'], ['Aim', 'Mouse, right stick'], ['Dash', 'Space, Shift, right click, second finger'], ['Pause', 'Escape or P']].map(([a, b]) => [h('dt', a), h('dd', b)]))),
                 h('section', h('h3', 'Comfort'), range('shake', 'Screen shake'), range('particles', 'Particles'), toggle('flashes', 'Screen flashes'), toggle('hitstop', 'Freeze frames'), toggle('numbers', 'Damage numbers'),
-                    h('h3', 'Performance'), toggle('lighting', 'Dynamic lighting'),
+                    h('h3', 'Performance'), toggle('lighting', 'Dynamic lighting'), toggle('fps', 'Show frame rate'),
                     h('div.setting', h('span', 'Resolution'), h('div.seg', Q.map((q) => h('button.tab', { type: 'button', 'aria-pressed': s.quality === q, 'data-id': q, onclick: () => set('quality', q, q) }, q[0].toUpperCase() + q.slice(1))))))),
         ], { back });
         if (focus) this.root.querySelector(`[data-id="${focus}"]`)?.focus({ preventScroll: true });

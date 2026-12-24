@@ -2,7 +2,7 @@
 import { createWorld, step, drainEvents, isWaiting, snapshot, restore, TICK } from './sim/world.js';
 import { createBot } from './sim/bot.js';
 import { BIOMES } from './data/biomes.js';
-import { bakeAll } from './render/sprites.js';
+import { bakeAll, bakeAttacks } from './render/sprites.js';
 import { Renderer, pixelsPerUnit } from './render/renderer.js';
 import { Input } from './platform/input.js';
 import * as store from './platform/storage.js';
@@ -29,9 +29,11 @@ class App {
     async boot() {
         const bar = document.querySelector('#boot i');
         const fonts = Promise.all([document.fonts.load('800 20px "Barlow Condensed"'), document.fonts.load('800 20px "Grenze Gotisch"')]).catch(() => {});
-        await bakeAll(pixelsPerUnit(screen.width, screen.height, this.settings.quality), (k) => { bar.style.width = `${Math.round(k * 100)}%`; });
+        const later = await bakeAll(pixelsPerUnit(screen.width, screen.height, this.settings.quality), (k) => { bar.style.width = `${Math.round(k * 100)}%`; });
         await Promise.race([fonts, new Promise((r) => setTimeout(r, 1500))]);
         this.renderer = new Renderer(this.cv, this.settings);
+        this.baking = true; // slow frames while this runs say nothing about the resolution
+        this.artReady = bakeAttacks(later).then(() => { this.baking = false; });
         this.hud = new Hud(document.getElementById('hud'), this);
         this.screens = new Screens(document.getElementById('screen'), this);
 
@@ -179,7 +181,8 @@ class App {
             m.boss = !!w.boss && this.mode !== 'title' && this.mode !== 'over';
             m.update();
         }
-        if (this.mode === 'play' && this.renderer.auto.frame(raw)) this.renderer.resize();
+        this.hud.frame(raw, this.renderer.auto.scale);
+        if (this.mode === 'play' && !this.baking && this.renderer.auto.frame(raw)) this.renderer.resize();
     }
 
     advance(dt, pad) {

@@ -1,6 +1,6 @@
 /** The survivors and the weapons they carry. `look` comes from data/heroes.js. */
 import { light, dark, mix, poly } from './draw.js';
-import { S, part, tube, patch, ink, crease, oval, blob, box, shard, limb, horn, leg, lamp, flame } from './model.js';
+import { S, part, tube, patch, ink, crease, oval, blob, box, shard, horn, leg, lamp, flame } from './model.js';
 
 const SKIN = '#ffcfa6', LEATHER = '#5d4038', STEEL = '#8d95b4', VISOR = '#171128';
 

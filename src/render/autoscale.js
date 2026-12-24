@@ -22,8 +22,8 @@ export class AutoScale {
     get scale() { return STEPS[this.i]; }
 
     /** Returns true when `scale` changed. */
-    frame(dt) {
-        if (this.stopped || dt <= 0) return false;
+    frame(dt) { // gaps over half a second are a sleeping tab, not a slow frame
+        if (this.stopped || dt <= 0 || dt > 0.5) return false;
         this.t += dt; this.n++;
         if (this.t < WINDOW) return false;
         const avg = this.t / this.n;

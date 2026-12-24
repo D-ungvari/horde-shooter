@@ -35,6 +35,7 @@ The simulation talks to the outside only through events: `emit(w, type, x, y, a,
 - Build bodies from `part`, `tube`, `horn`, `leg` and `hand` in `render/model.js`, back to front. Each part inks and shades itself; do not add gradients by hand.
 - Emissive bits go in `glow()` with `lamp` or `flame`. Halos are added after the outline.
 - `size` only has to contain the art: cells are cropped when baked. If something is clipped, raise it. Give common enemies several `looks`.
+- Attack art: give the model `pose(c, a)` and use `a` in `body`/`glow` (-1 wound up, 1 the blow). The sim drives it through `windUp`, `strike` and `tell` in `sim/pose.js`, which must never affect the fight.
 - Draw sheets with `drawCell` and pick an enemy's with `enemySheet(e)`.
 
 ## Adding content

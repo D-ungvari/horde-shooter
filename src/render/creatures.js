@@ -1,11 +1,13 @@
 /**
  * Creature models. Each entry is { size, looks, body(c, t, look), glow(c, t, look) }
  * drawn facing right around the origin; t is the walk-cycle phase in [0, 1).
+ * Attackers also have pose(c, a), a whole-body transform, and receive `a` in body and glow:
+ * -1 is fully wound up, 0 at rest, 1 the instant of the blow.
  * Silhouette first: every type must read at a glance inside a crowd.
  */
 import { ENEMIES } from '../data/enemies.js';
 import { light, dark, mix, poly } from './draw.js';
-import { S, part, tube, patch, ink, crease, oval, shard, blob, box, limb, teeth, horn, leg, hand, lamp, flame } from './model.js';
+import { S, part, tube, patch, ink, crease, oval, shard, blob, box, limb, teeth, horn, leg, hand, pivot, lamp, flame } from './model.js';
 import { BOSS_ART } from './creatures.bosses.js';
 
 const col = (id) => ENEMIES[id].color;
@@ -17,16 +19,21 @@ const ZOMBIES = [
     { cloth: '#b8683c', trim: '#e0b050', legs: '#5a72b0', skin: -0.12 },
 ];
 
+const W = (a) => Math.max(0, -a), K = (a) => Math.max(0, a);
+/** Squash or lean around the feet. */
+const about = (c, y, rot, sx = 1, sy = 1) => { c.translate(0, y); c.rotate(rot); c.scale(sx, sy); c.translate(0, -y); };
+
 export const CREATURES = {
     shambler: {
-        size: 72, looks: 3,
-        body(c, t, look = 0) {
+        size: 84, looks: 3,
+        pose(c, a) { c.translate(3 * a, 0); about(c, 19, 0.2 * a); },
+        body(c, t, look = 0, a = 0) {
             const Z = ZOMBIES[look], base = light(col('shambler'), 0.12), k = Z.skin > 0 ? light(base, Z.skin) : dark(base, -Z.skin);
-            const bob = Math.abs(S(t)) * 1.5, sw = S(t) * 2.2, drop = S(t, 0.2) * 0.8;
+            const bob = Math.abs(S(t)) * 1.5, sw = S(t) * 2.2, drop = S(t, 0.2) * 0.8 + K(a) * 2.4, ax = K(a) * 6;
             leg(c, -3, 6, t, 0, { ground: 19, stride: 4.5, lift: 2.5, w: [3.2, 2.8, 2.4], color: dark(Z.legs, 0.25), boot: dark(k, 0.2), foot: 3.6 });
             leg(c, 2.5, 6, t, 0.5, { ground: 19.5, stride: 4.5, lift: 2.5, w: [3.4, 3, 2.5], color: Z.legs, boot: k, foot: 3.8 });
             c.translate(0, -bob); c.rotate(0.05 + S(t) * 0.035);
-            tube(c, [3, -4, 11, -3 - sw, 17, -6 - sw], [2.7, 2.2, 1.9], dark(k, 0.2)); hand(c, 18.5, -6.6 - sw, 1.9, -0.2, dark(k, 0.2));
+            tube(c, [3, -4, 11 + ax * 0.5, -3 - sw, 17 + ax, -6 - sw], [2.7, 2.2, 1.9], dark(k, 0.2)); hand(c, 18.5 + ax, -6.6 - sw, 1.9, -0.2, dark(k, 0.2));
             // torn clothes over a hunched back
             part(c, shard(-9, 4, 8, 4, 9, 11, 6, 9, 4, 13, 1, 9.5, -2, 13.5, -5, 10, -9, 12.5), dark(Z.cloth, 0.15), { d: 2 });
             part(c, blob(-10, -4, -5, -11, 4, -10, 9, -4, 8.5, 5, 3, 8, -6, 8, -10.5, 3), Z.cloth, { d: 3.4, hi: 0.2 });
@@ -55,16 +62,17 @@ export const CREATURES = {
                 part(c, blob(-2.4, -21.8, -1, -28.6, 6, -30, 11, -27, 11.6, -21.2, 4, -19.8), '#e2b75c', { d: 2.6 });
                 crease(c, -2, -22.6, 5, -20.8, 11.4, -22, 1.8, '#a2422e');
             }
-            tube(c, [-3, -5, 6, 3 + sw, 15, 1.5 + sw], [3.2, 2.6, 2.2], k);
+            tube(c, [-3, -5, 6 + ax * 0.5, 3 + sw, 15 + ax, 1.5 + sw - ax * 0.5], [3.2, 2.6, 2.2], k);
             part(c, limb([-4, -6, 1, -1], [4, 3.6]), Z.cloth, { d: 2, hi: 0.2 });
-            hand(c, 17, 1 + sw, 2.3, 0.1, k);
+            hand(c, 17 + ax, 1 + sw - ax * 0.5, 2.3, 0.1, k);
         },
         glow(c, t) { lamp(c, 6, -16.6, 1.7, '#ffe04a'); lamp(c, 12.2, -16.6, 1.35, '#ffe04a'); },
     },
 
     runner: {
-        size: 72, looks: 2,
-        body(c, t, look = 0) {
+        size: 84, looks: 2,
+        pose(c, a) { c.translate(6 * a, -2 * K(a)); about(c, 19, 0.16 * a); },
+        body(c, t, look = 0, a = 0) {
             const k = look ? mix(col('runner'), '#ff9a3a', 0.35) : col('runner'), dk = dark(k, 0.28), b = Math.abs(S(t)) * 1.8;
             const run = (x, ph, color) => {
                 const a = S(t, ph), up = Math.max(0, S(t, ph + 0.25));
@@ -85,16 +93,18 @@ export const CREATURES = {
             run(-3, 0, k);
             c.translate(0, -b);
             horn(c, 5, -15, -1, -19, -6, -25, 2.3, BONE); 
-            part(c, blob(7, -8, 14, -8.4, 21, -6.6, 20.4, -4.4, 12, -3, 6.6, -4.4), dk, { d: 1.6 });
-            part(c, blob(8, -10, 20, -10, 19.6, -5.8, 10, -5), MOUTH, { ink: 0, hi: 0, rim: 0 });
-            teeth(c, 11, -5.4, 20, -6.4, 5, -2.8, BONE);
+            part(c, blob(8, -10, 20, -10, 19.6, -5.8 + K(a) * 3, 10, -5), MOUTH, { ink: 0, hi: 0, rim: 0 });
+            pivot(c, 7, -6, K(a) * 0.4, () => {
+                part(c, blob(7, -7, 14, -6.6, 21, -5.8, 20.4, -4, 12, -2.8, 6.6, -4.4), dk, { d: 1.6 });
+                teeth(c, 11, -5.6, 20, -5.6, 5, -2.8, BONE);
+            });
             part(c, blob(2, -8, 2.6, -14.6, 8, -18, 14, -16.4, 22, -12, 22.4, -9.4, 14, -9, 7, -6), k, { d: 2.8 });
             teeth(c, 11.6, -9.4, 21.8, -9.8, 6, 3, BONE);
             crease(c, 8.6, -15.4, 12, -15.6, 14.6, -13, 1.6, dk); patch(c, oval(20.4, -11.6, 0.8, 0.6), INKISH);
             horn(c, 8, -16, 5, -22, 1, -27.4, 2.3, BONE);
             if (look) horn(c, 12, -16, 12.4, -20, 10, -24, 1.7, BONE);
-            const a = S(t) * 3.4;
-            tube(c, [3, -3, 8, 4 + a, 14, 3.4 + a], [2.4, 2, 1.5], k); hand(c, 15, 3.2 + a, 1.6, 0.15, k, 3, BONE);
+            const q = S(t) * 3.4 * (1 - Math.abs(a)), x = a * 5;
+            tube(c, [3, -3, 8, 4 + q, 14 + x, 3.4 + q - K(a) * 4], [2.4, 2, 1.5], k); hand(c, 15 + x, 3.2 + q - K(a) * 4, 1.6, 0.15, k, 3, BONE);
         },
         glow(c) { lamp(c, 12, -13.2, 1.9, '#fff06a', { ry: 1.3 }); },
     },
@@ -143,9 +153,10 @@ export const CREATURES = {
     },
 
     spitter: {
-        size: 62,
-        body(c, t) {
-            const k = col('spitter'), b = S(t) * 1, hop = Math.max(0, S(t, 0.1)) * 1.6;
+        size: 76,
+        pose(c, a) { c.translate(5 * a, 0); about(c, 17, 0.12 * a, 1 + 0.06 * K(a), 1 + 0.08 * W(a) - 0.1 * K(a)); },
+        body(c, t, look, a = 0) {
+            const k = col('spitter'), b = S(t) * 1 + W(a) * 4, hop = Math.max(0, S(t, 0.1)) * 1.6;
             const foot = (x, y, color) => { for (const o of [-3, 0.6, 4]) tube(c, [x, y, x + o + 1.6, y + 2.2], [1.6, 1.1], color, { ink: 0.8 }); };
             tube(c, [6, 6, 11, 11, 9, 16], [3, 2.4, 2], dark(k, 0.3)); foot(9.4 + S(t) * 2, 16, dark(k, 0.3));
             c.translate(0, -hop);
@@ -172,16 +183,19 @@ export const CREATURES = {
     },
 
     brute: {
-        size: 110, looks: 2,
-        body(c, t, look = 0) {
+        size: 140, looks: 2,
+        pose(c, a) { c.translate(5 * a, 0); about(c, 31, 0.12 * a); },
+        body(c, t, look = 0, a = 0) {
             const k = look ? mix(col('brute'), '#b0467a', 0.42) : col('brute'), dk = dark(k, 0.2), M = '#8f97b3', b = Math.abs(S(t)) * 2, sw = S(t) * 4;
             leg(c, -8, 12, t, 0, { ground: 31, stride: 5, lift: 4, w: [7.6, 6.4, 5.4], color: '#4c3350', boot: '#6a4a44', foot: 7, knee: 1.5 });
             leg(c, 8, 12, t, 0.5, { ground: 32, stride: 5, lift: 4, w: [8, 6.8, 5.6], color: '#5b3d60', boot: '#7d5a50', foot: 7.4, knee: 2 });
             c.translate(0, -b); c.rotate(S(t) * 0.03);
             // far arm
+            pivot(c, 18, -14, W(a) * 0.3 - K(a) * 0.9, () => {
             tube(c, [18, -14, 29, -2 + sw, 27, 12 + sw], [7, 6.4, 5.8], dk);
             part(c, box(21.5, 3 + sw, 12, 7, 2.5), dark(M, 0.15), { d: 2 });
             part(c, blob(20, 11 + sw, 27, 9 + sw, 34, 13 + sw, 33, 21 + sw, 26, 23 + sw, 20, 19 + sw), dk, { d: 3.4 });
+            });
             // body: a wall of muscle narrowing to the belt
             part(c, blob(-24, -14, -14, -25, 4, -27, 20, -22, 24, -10, 19, 6, 13, 17, -12, 17, -20, 5), k, { d: 6 });
             part(c, shard(-12, 13, 13, 13, 11, 24, 6, 21, 3, 29, -2, 22, -8, 26, -11, 20), '#8c3b3a', { d: 2.4, hi: 0.15 });
@@ -201,10 +215,12 @@ export const CREATURES = {
             crease(c, 1.6, -26, 6, -27.6, 9.6, -24.2, 2.4, dk); crease(c, 20.2, -26, 17, -27.6, 13, -24.2, 2.4, dk);
             part(c, blob(9.6, -24, 12, -24.4, 14, -20.6, 11.4, -19.6, 8.8, -20.6), light(k, 0.12), { d: 1, ink: 0.7 });
             // near arm and pauldron
+            pivot(c, -19, -13, W(a) * 0.6 - K(a) * 1.35, () => {
             tube(c, [-19, -13, -30, 0 - sw, -26, 14 - sw], [8.6, 7.6, 6.6], k);
             part(c, box(-33, 4 - sw, 14, 8, 3), M, { d: 2.4, hi: 0.5 }); for (const x of [-30, -26, -22]) patch(c, oval(x, 8 - sw, 1), '#e8ecff');
             part(c, blob(-34, 14 - sw, -26, 11 - sw, -17, 15 - sw, -17, 24 - sw, -25, 28 - sw, -34, 24 - sw), k, { d: 4 });
             for (let i = 0; i < 3; i++) crease(c, -31 + i * 4.4, 20 - sw, -30 + i * 4.4, 23 - sw, -30.6 + i * 4.4, 26.4 - sw, 1);
+            });
             for (const [x, y, u, v] of [[-27, -23, -35, -31], [-19, -27, -22, -39], [-32, -15, -43, -18]]) horn(c, x, y, (x + u) / 2 - 1, (y + v) / 2, u, v, 3, '#e6eaff');
             part(c, blob(-34, -12, -31, -22, -21, -28, -11, -23, -10, -13, -20, -7, -30, -6), M, { d: 4, hi: 0.55 });
             crease(c, -32, -12, -22, -18, -11.6, -15, 1.2);
@@ -215,9 +231,10 @@ export const CREATURES = {
     },
 
     exploder: {
-        size: 62,
-        body(c, t) {
-            const k = col('exploder'), p = S(t), w = S(t) * 3;
+        size: 84,
+        pose(c, a) { about(c, 18, 0, 1 + 0.26 * W(a), 1 + 0.24 * W(a)); },
+        body(c, t, look, a = 0) {
+            const k = mix(col('exploder'), '#ffb04a', W(a) * 0.5), p = S(t), w = S(t) * 3 + W(a) * 3;
             leg(c, -4, 9, t, 0, { ground: 18.6, stride: 5, lift: 4, w: [2.8, 2.4, 2], color: dark(k, 0.45), boot: '#5a3040', foot: 3.8 });
             leg(c, 5, 9, t, 0.5, { ground: 19, stride: 5, lift: 4, w: [3, 2.6, 2.2], color: dark(k, 0.35), boot: '#6d3a4a', foot: 4 });
             tube(c, [12, -2, 18, -6 - w, 21, -12 - w], [2.4, 2, 1.7], dark(k, 0.15)); hand(c, 21.4, -13.4 - w, 1.8, -1.4, dark(k, 0.15));
@@ -241,9 +258,10 @@ export const CREATURES = {
     },
 
     bonecaller: {
-        size: 96,
-        body(c, t) {
-            const s = S(t) * 1.5, R = '#6d57ac', w = S(t, 0.2) * 2;
+        size: 124,
+        pose(c, a) { c.translate(0, -3 * W(a)); about(c, 20, 0.1 * a); },
+        body(c, t, look, a = 0) {
+            const s0 = S(t) * 1.5, s = s0 - W(a) * 11 + K(a) * 3, R = '#6d57ac', w = S(t, 0.2) * 2;
             tube(c, [16, -16 + s, 14.6, 4 + s, 14, 24 + s], [1.5, 1.7, 1.3], '#8a6440');
             for (const q of [-1, 1]) horn(c, 16, -17 + s, 16 + q * 8, -20 + s, 16 + q * 5.6, -30 + s, 1.9, BONE);
             // robe, back layer then front panels
@@ -265,12 +283,12 @@ export const CREATURES = {
             for (let i = 0; i < 4; i++) ink(c, [2 + i * 2, -12, 2 + i * 2, -8.4], 0.8, '#7a6a58');
             ink(c, [0, -10.4, 9.6, -10.8], 1); crease(c, -1, -24, 0.6, -22, 0, -20.6, 0.8, '#a08c70');
             horn(c, -6, -26, -15, -28, -14, -37, 2.4, BONE); horn(c, -12.6, -30, -17, -30, -19, -34, 1.4, BONE, { ink: 0.8 }); horn(c, 8, -28, 15, -32, 11, -38, 2.2, BONE);
-            tube(c, [-7, -6, -12, 3 - s, -6, 6 - s], [3.6, 3.8, 3], R); hand(c, -4.6, 6 - s, 1.7, 0.1, BONE);
+            tube(c, [-7, -6, -13 - W(a) * 3, 3 - s0 - W(a) * 8, -6 - W(a) * 10, 6 - s0 - W(a) * 26], [3.6, 3.8, 3], R); hand(c, -4.6 - W(a) * 12, 6 - s0 - W(a) * 28, 1.7, 0.1 - W(a) * 1.8, BONE);
         },
-        glow(c, t) {
-            const s = S(t) * 1.5;
+        glow(c, t, look, a = 0) {
+            const s = S(t) * 1.5 - W(a) * 11 + K(a) * 3, g = 1 + W(a) * 0.7 + K(a);
             lamp(c, 1.6, -17.8, 1.5, '#5dffb0'); lamp(c, 8.6, -17.8, 1.35, '#5dffb0');
-            flame(c, 16, -20 + s, 3.6, 13, S(t * 2) * 2, ['#1fc47c', '#5dffb0', '#eafff4']); lamp(c, 16, -22 + s, 2, '#5dffb0', { halo: 6 });
+            flame(c, 16, -20 + s, 3.6 * g, 13 * g, S(t * 2) * 2, ['#1fc47c', '#5dffb0', '#eafff4']); lamp(c, 16, -22 + s, 2 * g, '#5dffb0', { halo: 6 });
             lamp(c, 2, 9, 1, '#5dffb0', { a: 0.4 });
         },
     },
@@ -307,7 +325,8 @@ export const CREATURES = {
     },
 
     blinker: {
-        size: 84,
+        size: 96,
+        pose(c, a) { about(c, -6, 0, 1 - 0.3 * W(a) + 0.15 * K(a), 1 + 0.2 * W(a) - 0.12 * K(a)); },
         body(c, t) {
             const k = col('blinker'), y = -6 + S(t) * 2;
             for (const [i, ph] of [[0, 0], [4, 0.6], [1, 0.25], [3, 0.8], [2, 0.45]]) {

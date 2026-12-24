@@ -8,6 +8,7 @@ import { hurtPlayer } from './player.js';
 import { spawnBolt } from './shots.js';
 import { spawnZone } from './zones.js';
 import { bossAI } from './bosses.js';
+import { windUp, strike, tickPose } from './pose.js';
 
 export function createEnemy() {
     return {
@@ -20,6 +21,7 @@ export function createEnemy() {
         slowF: 1, slowT: 0, orbT: 0, dotT: 0, dotSum: 0,
         // AI scratch
         state: '', st: 0, cd: 0, cd2: 0, bossPhase: 0, n: 0, tx: 0, ty: 0,
+        wind: 0, windMax: 1, strike: 0, strikeMax: 1,
         marchT: 0, mx: 0, my: 0,
     };
 }
@@ -45,7 +47,7 @@ export function spawnEnemy(w, id, x, y, { elite = false, affix = null, march = n
     e.spawnT = instant || def.boss ? 0 : 0.3;
     e.burn = e.burnN = e.freeze = e.poison = e.shock = e.weak = e.stun = e.frostburn = e.overloadCd = 0;
     e.slowF = 1; e.slowT = 0; e.orbT = 0; e.dotT = 0; e.dotSum = 0;
-    e.state = ''; e.st = 0; e.cd = (def.cd || 2) * w.rng.range(0.4, 1); e.cd2 = 0; e.bossPhase = 0; e.n = 0;
+    e.state = ''; e.st = 0; e.cd = (def.cd || 2) * w.rng.range(0.4, 1); e.cd2 = 0; e.bossPhase = 0; e.n = 0; e.wind = e.strike = 0;
     if (march) { e.marchT = march.t; e.mx = march.x; e.my = march.y; } else e.marchT = 0;
     return e;
 }
@@ -75,6 +77,7 @@ export function updateEnemies(w, dt) {
 
         // Desired velocity from AI, then steering, then knockback on top.
         want.x = 0; want.y = 0;
+        if (e.stun <= 0) tickPose(e, dt);
         if (e.stun > 0) e.stun -= dt;
         else if (e.def.boss) bossAI[e.def.ai](w, e, dt, dx / d, dy / d, d, want);
         else if (e.marchT > 0) { e.marchT -= dt; want.x = e.mx * e.speed * 1.25; want.y = e.my * e.speed * 1.25; }
@@ -90,6 +93,7 @@ export function updateEnemies(w, dt) {
 
         if (d < e.r + p.r - 3 && move > 0.3) {
             let dmg = e.def.dmg * e.dmgMul;
+            if (e.wind <= 0 && e.strike <= 0 && !e.def.boss) strike(e);
             if (e.def.boss && e.state !== 'charge') dmg *= 0.5; // bumping a boss hurts; its real attacks hurt more
             if (e.poison > 0) dmg *= 0.8;
             if (e.weak > 0) dmg *= 0.85;
@@ -211,7 +215,7 @@ const ai = {
                 for (let i = 0; i < n; i++) spawnBolt(w, e.x, e.y, e.ang + (i - (n - 1) / 2) * 0.2, e.def.shot, e.def.dmg * e.dmgMul, e.def.id);
                 emit(w, 'spit', e.x, e.y);
             }
-        } else if (e.cd <= 0 && d < e.def.range * 1.2) { e.state = 'windup'; e.cd = 0.45; }
+        } else if (e.cd <= 0 && d < e.def.range * 1.2) { e.state = 'windup'; e.cd = 0.45; windUp(e, 0.45); }
     },
     bomber(w, e, dt, ux, uy, d, out) {
         if (e.state === 'fuse') {
@@ -222,7 +226,7 @@ const ai = {
             return;
         }
         chase(w, e, dt, ux, uy, d, out);
-        if (d < 125) { e.state = 'fuse'; e.st = 0.85; emit(w, 'fuse', e.x, e.y); }
+        if (d < 125) { e.state = 'fuse'; e.st = 0.85; windUp(e, 0.85); emit(w, 'fuse', e.x, e.y); }
     },
     summoner(w, e, dt, ux, uy, d, out) {
         keepRange(e, dt, ux, uy, d, out);
@@ -238,7 +242,7 @@ const ai = {
                 }
                 emit(w, 'summon', e.x, e.y);
             }
-        } else if (e.cd <= 0 && w.enemies.count < 900) { e.state = 'windup'; e.cd = 0.8; }
+        } else if (e.cd <= 0 && w.enemies.count < 900) { e.state = 'windup'; e.cd = 0.8; windUp(e, 0.8); }
     },
     blink(w, e, dt, ux, uy, d, out) {
         chase(w, e, dt, ux, uy, d, out);
@@ -253,6 +257,6 @@ const ai = {
                 e.x += Math.cos(a) * hop; e.y += Math.sin(a) * hop;
                 e.px = e.x; e.py = e.y;
             }
-        } else if (e.cd <= 0) { e.state = 'windup'; e.cd = 0.35; }
+        } else if (e.cd <= 0) { e.state = 'windup'; e.cd = 0.35; windUp(e, 0.35); }
     },
 };

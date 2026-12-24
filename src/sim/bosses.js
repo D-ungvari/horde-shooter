@@ -5,6 +5,7 @@
 import { TAU } from '../core/math.js';
 import { emit } from './world.js';
 import { spawnEnemy } from './enemies.js';
+import { windUp, strike, tell } from './pose.js';
 import { spawnBolt } from './shots.js';
 import { spawnZone, telegraph, aftermath } from './zones.js';
 
@@ -47,6 +48,7 @@ export const bossAI = {
         e.cd -= dt;
         if (e.state === 'slam') { if ((e.st -= dt) <= 0) e.state = ''; return; }
         toward(e, ux, uy, hurry(d), out);
+        if ((e.n + 1) % 3 === 0) tell(e);
         if (e.cd > 0) return;
         e.n++;
         if (e.n % 3 === 0) {
@@ -55,10 +57,10 @@ export const bossAI = {
         } else if (ph > 0 && e.n % 2 === 0) {
             // Marching slams along the line to the player.
             for (let i = 1; i <= 4 + ph; i++) telegraph(w, 'circle', e.x + ux * i * 92, e.y + uy * i * 92, 62, 0.55 + i * 0.16, dmg(e, 0.9), e.def.id);
-            e.state = 'slam'; e.st = 0.7; e.cd = 3.4 - ph * 0.5;
+            e.state = 'slam'; e.st = 0.7; windUp(e, 0.7); e.cd = 3.4 - ph * 0.5;
         } else {
             telegraph(w, 'circle', e.x, e.y, 158 + ph * 22, 0.95, dmg(e), e.def.id);
-            e.state = 'slam'; e.st = 1; e.cd = 3.6 - ph * 0.6;
+            e.state = 'slam'; e.st = 1; windUp(e, 0.95); e.cd = 3.6 - ph * 0.6;
         }
     },
 
@@ -79,12 +81,14 @@ export const bossAI = {
         const want = d > 260 ? 1 : d < 170 ? -0.8 : 0;
         out.x = (ux * want - uy * 0.8) * e.speed * hurry(d);
         out.y = (uy * want + ux * 0.8) * e.speed * hurry(d);
+        const dives = (n) => n % 4 === 0 || (ph === 2 && n % 2 === 0);
+        if (!dives(e.n + 1)) tell(e);
         if (e.cd > 0) return;
         e.n++;
-        if (e.n % 4 === 0 || (ph === 2 && e.n % 2 === 0)) {
+        if (dives(e.n)) {
             e.tx = w.player.x + w.player.vx * 0.4; e.ty = w.player.y + w.player.vy * 0.4;
             telegraph(w, 'circle', e.tx, e.ty, 88, 0.85, dmg(e), e.def.id);
-            e.state = 'dive'; e.st = 0.85; e.cd = 2.2;
+            e.state = 'dive'; e.st = 0.85; windUp(e, 0.85); e.cd = 2.2;
         } else if (e.n % 2 === 0) { ringShot(w, e, 12 + ph * 5, 150, e.phase); e.cd = 2.2 - ph * 0.3; }
         else { summon(w, e, 'swarmer', 9 + ph * 5, e.r + 16); e.cd = 2.4 - ph * 0.3; }
     },
@@ -94,7 +98,7 @@ export const bossAI = {
         const ph = phase(w, e);
         e.cd -= dt;
         if (e.state === 'aim') {
-            if ((e.st -= dt) <= 0) { e.state = 'charge'; e.st = 0.52; emit(w, 'dash', e.x, e.y, Math.atan2(e.ty, e.tx)); }
+            if ((e.st -= dt) <= 0) { e.state = 'charge'; e.st = 0.52; strike(e, 0.8); emit(w, 'dash', e.x, e.y, Math.atan2(e.ty, e.tx)); }
             return;
         }
         if (e.state === 'charge') {
@@ -115,7 +119,7 @@ export const bossAI = {
         e.tx = Math.cos(a); e.ty = Math.sin(a);
         const windup = 0.75 - ph * 0.08;
         telegraph(w, 'line', e.x, e.y, e.r + 10, windup, 0, e.def.id, { x2: e.x + e.tx * 400, y2: e.y + e.ty * 400 });
-        e.state = 'aim'; e.st = windup;
+        e.state = 'aim'; e.st = windup; windUp(e, windup + 0.05);
     },
 
     // Artillery. Fans of spit and mortars that leave acid.
@@ -125,6 +129,7 @@ export const bossAI = {
         const k = d > 330 ? 1 : d < 200 ? -0.7 : 0;
         out.x = (ux * k - uy * Math.sin(e.phase * 0.6)) * e.speed * hurry(d);
         out.y = (uy * k + ux * Math.sin(e.phase * 0.6)) * e.speed * hurry(d);
+        tell(e);
         if (e.cd > 0) return;
         e.n++;
         if (e.n % 5 === 0) { summon(w, e, 'bat', 6 + ph * 4, e.r + 24); e.cd = 1.4; }
@@ -159,9 +164,10 @@ export const bossAI = {
         }
         if (e.state === 'cast') { if ((e.st -= dt) <= 0) e.state = ''; return; }
         toward(e, ux, uy, hurry(d), out);
+        if (e.n % 5 === 1 || e.n % 5 === 3) tell(e);
         if (e.cd > 0) return;
         const move = e.n++ % 5;
-        if (move === 0) { e.state = 'spiral'; e.st = 2.4 + ph * 0.6; e.cd2 = 0.4; emit(w, 'summon', e.x, e.y); }
+        if (move === 0) { e.state = 'spiral'; e.st = 2.4 + ph * 0.6; windUp(e, e.st); e.cd2 = 0.4; emit(w, 'summon', e.x, e.y); }
         else if (move === 1) {
             for (let i = 0; i < 6 + ph * 3; i++) {
                 const a = w.rng.range(0, TAU), r = i ? w.rng.range(40, 290) : 0;
@@ -176,11 +182,11 @@ export const bossAI = {
                 const a = base + (i / n) * Math.PI, c = Math.cos(a) * 560, s = Math.sin(a) * 560;
                 telegraph(w, 'line', w.player.x - c, w.player.y - s, 30, 0.95, dmg(e), e.def.id, { x2: w.player.x + c, y2: w.player.y + s, look: 'soul' });
             }
-            e.state = 'cast'; e.st = 0.9; e.cd = 2.4 - ph * 0.4;
+            e.state = 'cast'; e.st = 0.9; windUp(e, 0.95); e.cd = 2.4 - ph * 0.4;
         } else if (move === 3) { w.director.ring(w, ph === 2 ? 'brute' : 'runner', 22 + ph * 6, 430); e.cd = 2; }
         else {
             telegraph(w, 'circle', e.x, e.y, 210 + ph * 25, 1.05, dmg(e, 1.1), e.def.id, { look: 'soul' });
-            e.state = 'cast'; e.st = 1.1; e.cd = 2.2 - ph * 0.3;
+            e.state = 'cast'; e.st = 1.1; windUp(e, 1.05); e.cd = 2.2 - ph * 0.3;
         }
     },
 };

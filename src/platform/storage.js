@@ -13,7 +13,7 @@ function write(key, value) {
 }
 
 const SETTINGS = {
-    music: 0.55, sfx: 0.8, shake: 1, particles: 1, flashes: true, hitstop: true, numbers: true,
+    music: 0.55, sfx: 0.8, shake: 1, particles: 1, flashes: true, hitstop: true, numbers: true, fps: false,
     autoAim: false, lighting: true, quality: 'medium',
 };
 export const loadSettings = () => ({ ...SETTINGS, ...read(KEYS.settings) });

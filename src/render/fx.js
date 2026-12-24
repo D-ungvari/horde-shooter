@@ -17,6 +17,7 @@ export class Fx {
         this.settings = settings;
         this.parts = new Pool(() => ({ x: 0, y: 0, vx: 0, vy: 0, r: 2, life: 0, max: 1, color: '#fff', g: 0, drag: 0, add: true, grow: 0 }), 2200);
         this.nums = new Pool(() => ({ x: 0, y: 0, v: 0, t: 0, h: 16, color: '#fff', vx: 0 }), 170);
+        this.detail = 1; // the renderer lowers this along with its resolution
         this.corpses = new Pool(() => ({ sheet: null, flip: 0, x: 0, y: 0, vx: 0, vy: 0, t: 0, s: 1, max: 0.26, frame: 0 }), 260);
         this.shapes = []; // rings, blasts, bolts, slashes, rails
         this.decals = [];
@@ -37,7 +38,7 @@ export class Fx {
     /** Scales counts by the user setting and by how busy the screen already is. */
     n(count) {
         const busy = 1 - 0.75 * (this.parts.count / this.parts.capacity);
-        const f = count * this.settings.particles * busy;
+        const f = count * this.detail * this.settings.particles * busy;
         return Math.floor(f) + (R() < f % 1 ? 1 : 0);
     }
 

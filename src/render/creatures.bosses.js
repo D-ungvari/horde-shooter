@@ -3,8 +3,10 @@ import { BOSSES } from '../data/enemies.js';
 import { light, dark, mix, poly } from './draw.js';
 import * as M from './model.js';
 
-const { S, patch, ink, crease, oval, blob, box, shard, limb, lamp, flame } = M;
+const { S, patch, ink, crease, oval, blob, box, shard, pivot, lamp, flame } = M;
 const col = (id) => BOSSES[id].color;
+const W = (a) => Math.max(0, -a), K = (a) => Math.max(0, a);
+const about = (c, y, rot, sx = 1, sy = 1) => { c.translate(0, y); c.rotate(rot); c.scale(sx, sy); c.translate(0, -y); };
 const BONE = '#f0e3c6', MOUTH = '#2b0b22', IRON = '#8a90ac', GOLD = '#e8b44a';
 
 const part = (c, p, color, o) => M.part(c, p, color, { ink: 1.7, d: 6, ...o });
@@ -21,15 +23,18 @@ function stitches(c, x1, y1, x2, y2, n) {
 
 export const BOSS_ART = {
     colossus: {
-        size: 236,
-        body(c, t) {
+        size: 320,
+        pose(c, a) { c.translate(0, 0); about(c, 72, 0, 1 - 0.02 * W(a) + 0.07 * K(a), 1 + 0.05 * W(a) - 0.12 * K(a)); },
+        body(c, t, look, a = 0) {
             const k = col('colossus'), dk = dark(k, 0.2), b = Math.abs(S(t)) * 3, w = S(t) * 7;
             for (const [s, ph] of [[-1, 0], [1, 0.5]]) M.leg(c, s * 20, 34, t, ph, { ground: 72, stride: 9, lift: 7, w: [17, 15, 13], color: s < 0 ? '#3d3450' : '#4b4062', boot: s < 0 ? dk : k, foot: 15, knee: 3 });
             c.translate(0, -b);
             // far arm: ordinary flesh in an iron shackle
+            pivot(c, 38, -20, -2.5 * W(a) + 0.25 * K(a), () => {
             tube(c, [38, -20, 64, 4 + w, 60, 34 + w], [18, 15, 13], dk);
             part(c, box(46, 18 + w, 30, 13, 4), dark(IRON, 0.15), { d: 4 });
             M.hand(c, 60, 42 + w, 10, 1.45, dk, 3, BONE);
+            });
             part(c, shard(-40, 34, 42, 34, 38, 54, 28, 48, 20, 62, 8, 50, -4, 64, -16, 50, -26, 60, -38, 48), '#4b4062', { d: 5, hi: 0.15 });
             part(c, blob(-54, 2, -46, -28, -18, -44, 22, -42, 48, -26, 52, 6, 40, 36, 4, 46, -36, 38), k, { d: 12 });
             part(c, blob(-20, 8, 6, -4, 34, 6, 32, 30, 6, 40, -18, 30), light(k, 0.2), { d: 6, ink: 0, rim: 0, hi: 0.2 });
@@ -50,17 +55,20 @@ export const BOSS_ART = {
             part(c, blob(-5, -50, 4, -62, 20, -62, 29, -50, 12, -54), dk, { d: 3 });
             stitches(c, -12, -44, -4, -60, 3); horn(c, 20, -65, 30, -74, 28, -88, 6);
             // near arm: grafted, bigger, chain wrapped
+            pivot(c, -42, -18, 2.5 * W(a) - 0.25 * K(a), () => {
             tube(c, [-42, -18, -74, -2 - w, -70, 34 - w], [22, 20, 17], mix(k, '#a0506e', 0.4));
             stitches(c, -60, -28, -40, 2, 5);
             for (let i = 0; i < 4; i++) part(c, oval(-86 + i * 9.4, 22 - w + (i % 2) * 2, 6, 4.2, 0.3), IRON, { d: 2, ink: 1.4, hi: 0.5 });
             M.hand(c, -70, 46 - w, 13, 1.6, mix(k, '#a0506e', 0.4), 4, BONE);
+            });
         },
         glow(c, t) { const y = -45 - Math.abs(S(t)) * 3; lamp(c, 16, y, 6.4, '#ff3020', { core: '#ffb03a', halo: 3 }); patch(c, oval(16.6, y, 2, 5.4), '#2a0610'); patch(c, oval(13, y - 3.4, 1.7), '#fff'); },
     },
 
     queen: {
-        size: 220,
-        body(c, t) {
+        size: 260,
+        pose(c, a) { c.translate(4 * a, -10 * W(a) + 8 * K(a)); c.rotate(0.13 * a); },
+        body(c, t, look, a = 0) {
             const k = col('queen'), dk = dark(k, 0.3), y = S(t) * 3, f = S(t * 3) * 0.24, chit = '#4a2470';
             c.translate(0, y);
             for (const s of [-1, 1]) for (const [a, l, wd] of [[-0.68, 92, 17], [-0.08, 72, 13]]) {
@@ -73,7 +81,7 @@ export const BOSS_ART = {
             }
             for (let i = 0; i < 2; i++) for (const s of [1, -1]) { const q = S(t, i * 0.3 + (s > 0 ? 0.5 : 0)) * 4; tube(c, [s * 12, 6 + i * 7, s * (32 + i * 4), 2 + i * 10 + q, s * (30 + i * 6), 30 + i * 9 + q, s * (36 + i * 4), 40 + i * 9 + q], [4.4, 3.8, 2.4, 1], chit); }
             // abdomen: overlapping rings curling to the sting
-            const sway = S(t, 0.2) * 3;
+            const sway = S(t, 0.2) * 3 - W(a) * 5 + K(a) * 9;
             horn(c, -14 + sway * 2, 76, -12 + sway * 2, 88, 2 + sway * 2, 100, 5, '#ffe9b8');
             for (let i = 5; i >= 0; i--) { const r = 27 - i * 3.5; part(c, oval(-i * i * 0.55 + sway * i * 0.35, 20 + i * 11.4, r, 13 - i * 0.7), i % 2 ? '#f3b63e' : chit, { d: 5, hi: 0.45 }); }
             // thorax and fur ruff
@@ -82,7 +90,7 @@ export const BOSS_ART = {
             const ruff = []; for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, r = i % 2 ? 1 : 0.74; ruff.push(2 + Math.cos(a) * 28 * r, -13 + Math.sin(a) * 13 * r); }
             part(c, shard(...ruff), '#f7d9a0', { d: 4, hi: 0.4 });
             // scythe arms
-            for (const s of [1, -1]) { const q = S(t, s * 0.12) * 4; tube(c, [s * 17, -6, s * 40, -14 + q, s * 50, 4 + q], [5.4, 4.4, 3.4], s > 0 ? dk : k); horn(c, s * 50, 2 + q, s * 66, 8 + q, s * 54, 44 + q, 5.4, '#ffe9b8'); }
+            for (const s of [1, -1]) { const q = S(t, s * 0.12) * 4; pivot(c, s * 17, -6, s * (-1.15 * W(a) + 0.5 * K(a)), () => { tube(c, [s * 17, -6, s * 40, -14 + q, s * 50, 4 + q], [5.4, 4.4, 3.4], s > 0 ? dk : k); horn(c, s * 50, 2 + q, s * 66, 8 + q, s * 54, 44 + q, 5.4, '#ffe9b8'); }); }
             // head
             for (const s of [-1, 1]) { crease(c, 6 + s * 8, -46, 6 + s * 18, -72, 6 + s * 34, -70 + S(t, 0.3) * 3, 4.6); crease(c, 6 + s * 8, -46, 6 + s * 18, -72, 6 + s * 34, -70 + S(t, 0.3) * 3, 2.2, k); part(c, oval(6 + s * 34, -70 + S(t, 0.3) * 3, 3.6), '#f3b63e', { d: 1.4 }); }
             part(c, blob(-17, -32, -12, -48, 6, -54, 24, -48, 29, -32, 18, -18, 6, -12, -8, -18), k, { d: 6, hi: 0.4 });
@@ -95,8 +103,9 @@ export const BOSS_ART = {
     },
 
     knight: {
-        size: 230,
-        body(c, t) {
+        size: 350,
+        pose(c, a) { c.translate(12 * a, 0); about(c, 70, 0.26 * K(a) - 0.12 * W(a)); },
+        body(c, t, look, a = 0) {
             const b = Math.abs(S(t)) * 2.5, st = '#5c5470', hi = '#857a9c', w = S(t) * 5, ember = '#ff7a2e';
             // cape first, in two layers with scorched edges
             c.save(); c.translate(0, -b);
@@ -128,28 +137,29 @@ export const BOSS_ART = {
             tube(c, [-32, -10, -44, 6 - w, -36, 22 - w], [9.6, 9, 8], '#443c58'); part(c, blob(-52, 2 - w, -42, -4 - w, -33, 6 - w, -30, 19 - w, -44, 21 - w), hi, { d: 4, hi: 0.5 }); M.hand(c, -35, 26 - w, 7, 1, st, 3);
             part(c, blob(42, -14, 50, -25, 60, -20, 60, -10, 50, -5), hi, { d: 3, hi: 0.5 });
             // greatsword
-            c.save(); c.translate(54, -15); c.rotate(0.42 + S(t, 0.1) * 0.05);
+            c.save(); c.translate(54, -15); c.rotate(0.42 + S(t, 0.1) * 0.05 - 0.85 * W(a) + 0.95 * K(a));
             tube(c, [0, 14, 0, -6], [2.8], '#6d4638', { ink: 1.5 }); part(c, oval(0, 17, 4.4), GOLD, { d: 1.8 }); part(c, blob(-17, -9, 0, -6, 17, -9, 15, -3, 0, -0.5, -15, -3), GOLD, { d: 2.4, hi: 0.6 });
             part(c, shard(-7, -8, -9, -56, -5, -60, -8, -66, 0, -82, 9, -62, 6, -56, 8, -8), '#4a4058', { d: 4, hi: 0.4 });
             part(c, shard(-2.6, -9, -2, -66, 0, -72, 2.4, -66, 2.6, -9), ember, { d: 1, ink: 0.8, hi: 0.7, rim: 0 });
             c.restore();
         },
-        glow(c, t) {
+        glow(c, t, look, a = 0) {
             const b = -Math.abs(S(t)) * 2.5, f = S(t * 2) * 3;
             lamp(c, 0, -51 + b, 2.7, '#ffb03a'); lamp(c, 18, -51 + b, 2.7, '#ffb03a');
             for (const q of [[3, -28, 0, -18, 5, -10, 2, 2], [-9, -20, -4, -16], [15, -22, 9, -15]]) { const p = q.map((v, i) => (i % 2 ? v + b : v)); ink(c, p, 3.4, '#ff5a1f'); ink(c, p, 1.5, '#ffe08a'); }
             lamp(c, 3, -14 + b, 0.1, '#ff6a1f', { halo: 260, a: 0.4, core: null });
             flame(c, 5, -75 + b, 8, 24, -9 + f);
-            c.save(); c.translate(54, -15 + b); c.rotate(0.42 + S(t, 0.1) * 0.05);
+            c.save(); c.translate(54, -15 + b); c.rotate(0.42 + S(t, 0.1) * 0.05 - 1.35 * W(a) + 0.95 * K(a));
             flame(c, -7, -26, 3.4, 20, -6 - f); flame(c, 7, -34, 3.4, 22, 6 + f); flame(c, 0, -70, 5, 25, f); lamp(c, 0, -46, 0.1, '#ff6a1f', { halo: 420, a: 0.45, core: null });
             c.restore();
         },
     },
 
     elder: {
-        size: 216,
-        body(c, t) {
-            const k = col('elder'), dk = dark(k, 0.24), b = S(t) * 2, hop = Math.max(0, S(t)) * 3, wart = mix(k, '#5b7a12', 0.6);
+        size: 270,
+        pose(c, a) { c.translate(7 * a, 0); about(c, 58, 0.05 * a, 1 + 0.05 * W(a) + 0.08 * K(a), 1 + 0.09 * W(a) - 0.12 * K(a)); },
+        body(c, t, look, a = 0) {
+            const k = col('elder'), dk = dark(k, 0.24), b = S(t) * 2 + W(a) * 9, hop = Math.max(0, S(t)) * 3, wart = mix(k, '#5b7a12', 0.6);
             const foot = (x, y, color, s) => { for (const o of [-9, 1, 11]) { tube(c, [x, y, x + o + s * 5, y + 7], [5, 3.4], color, { ink: 1.4 }); part(c, oval(x + o + s * 5, y + 7, 4), color, { d: 1.6, ink: 1.4 }); } };
             tube(c, [40, 20, 56, 34, 46, 54], [11, 9, 7], dk); foot(46, 54, dk, 1);
             c.translate(0, -hop);
@@ -162,10 +172,12 @@ export const BOSS_ART = {
             // belly mouths
             for (const [x, y, r] of [[-12, 24, 11], [34, 30, 9]]) { part(c, oval(x, y, r, r * 0.6), '#232c0a', { ink: 1.5, hi: 0, rim: 0 }); teeth(c, x - r * 0.8, y - r * 0.4, x + r * 0.8, y - r * 0.4, 4, r * 0.5, '#f7ffd8'); }
             // head: one enormous jaw
+            pivot(c, -24, -14, 0.24 * K(a) - 0.12 * W(a), () => {
             part(c, blob(-26, -14, -8, -22, 30, -20, 54, -12, 50, 6, 24, 14, -8, 10), dk, { d: 6 });
             part(c, blob(-22, -18, 14, -26, 52, -14, 44, 0, 18, 6, -10, 0), '#232c0a', { ink: 0, hi: 0, rim: 0 });
             part(c, blob(0, -4, 16, -11, 36, -8, 30, 0, 14, 3), '#ff6f9e', { d: 3, ink: 1.2, hi: 0.5 });
             teeth(c, -14, 3, 42, 1, 7, -8, '#f7ffd8');
+            });
             part(c, blob(-28, -16, -26, -40, 0, -54, 32, -50, 54, -32, 56, -14, 30, -19, 0, -17), k, { d: 8 });
             teeth(c, -18, -17.4, 52, -15.6, 9, 9, '#f7ffd8');
             patch(c, oval(46, -28, 2.4, 1.8), wart); patch(c, oval(38, -30, 2.2, 1.7), wart);
@@ -183,8 +195,9 @@ export const BOSS_ART = {
     },
 
     king: {
-        size: 262,
-        body(c, t) {
+        size: 340,
+        pose(c, a) { c.translate(0, -8 * W(a) + 5 * K(a)); about(c, 70, 0, 1 + 0.05 * K(a), 1 + 0.05 * W(a) - 0.07 * K(a)); },
+        body(c, t, look, a = 0) {
             const f = S(t), y = f * 4, robe = '#3d3a7a', rl = '#6a63c0', bone = '#dbe0ff', w = S(t, 0.2) * 5;
             // tattered train
             part(c, blob(-22, -30, -46, 8, -62 + w, 62, -50 + w, 86, -40 + w * 0.7, 68, -28 + w * 0.5, 98, -14, 72, 0, 104, 14, 74, 30 - w * 0.5, 98, 42 - w * 0.7, 70, 54 - w, 86, 62 - w, 60, 48, 8, 26, -30), dark(robe, 0.3), { d: 12, hi: 0.12, ink: 2 });
@@ -213,19 +226,21 @@ export const BOSS_ART = {
             part(c, shard(...p, 4, -80), GOLD, { d: 5, hi: 0.7, ink: 2 }); crease(c, -23, -76, 4, -83, 31, -76, 2.2, '#fff0b0');
             // hands float free
             for (const s of [-1, 1]) {
-                const hx = 2 + s * 70, hy = -4 + S(t, s * 0.2) * 8;
+                const hx = 2 + s * (70 + 14 * a), hy = -4 + S(t, s * 0.2) * 8 - 66 * W(a) + 26 * K(a);
+                pivot(c, hx, hy, s * -2.5 * W(a), () => {
                 part(c, blob(hx - 10, hy - 4, hx - 8, hy - 16, hx + 8, hy - 16, hx + 10, hy - 4, hx, hy + 1), rl, { d: 4, hi: 0.4 }); crease(c, hx - 9, hy - 4, hx, hy + 1, hx + 9, hy - 4, 2.4, GOLD);
                 for (let i = 0; i < 4; i++) { const a = 1.57 + (i - 1.5) * 0.36, x2 = hx + Math.cos(a) * 17, y2 = hy + 5 + Math.sin(a) * 14; tube(c, [hx + (i - 1.5) * 4, hy + 6, x2, y2, x2 - s * 3, y2 + 11], [2.6, 2.3, 1.2], bone, { ink: 1.3 }); }
                 part(c, oval(hx, hy + 6, 9, 7.4), bone, { d: 3, hi: 0.5 });
+                });
             }
         },
-        glow(c, t) {
-            const y = S(t) * 4, q = 0.7 + 0.3 * S(t * 2);
+        glow(c, t, look, a = 0) {
+            const y = S(t) * 4, q = 0.7 + 0.3 * S(t * 2) + W(a) * 1.2 + K(a) * 1.8;
             lamp(c, -6, -57 + y, 4, '#59eaff', { halo: 3.4 }); lamp(c, 16, -57 + y, 4.2, '#59eaff', { halo: 3.4 });
             for (const [i, x, yy] of [[0, -12, -78], [1, 4, -81.6], [0, 20, -78]]) lamp(c, x, yy + y, 3, i ? '#59eaff' : '#ff4f8b', { halo: 2 });
-            lamp(c, 2, 0 + y, 4.4 + q, '#59eaff', { halo: 7, a: 0.75 * q }); flame(c, 2, 2 + y, 4, 17, S(t * 2) * 2, ['#1e8fd0', '#59eaff', '#f0fdff']);
+            lamp(c, 2, 0 + y, 4.4 + q, '#59eaff', { halo: 7, a: Math.min(1, 0.75 * q) }); flame(c, 2, 2 + y, 4, 17, S(t * 2) * 2, ['#1e8fd0', '#59eaff', '#f0fdff']);
             lamp(c, 2, -17 + y, 2.6, '#ff4f8b');
-            for (const s of [-1, 1]) lamp(c, 2 + s * 70, 3 + S(t, s * 0.2) * 8 + y, 1.6, '#59eaff', { halo: 8, a: 0.5 });
+            for (const s of [-1, 1]) lamp(c, 2 + s * (70 + 14 * a), 3 + S(t, s * 0.2) * 8 + y - 72 * W(a) + 26 * K(a), 1.6 + 2.4 * W(a), '#59eaff', { halo: 8, a: 0.5 });
         },
     },
 };

@@ -12,7 +12,10 @@ import { canvas, bakeFigure, silhouette, bakeGlow, rgba, light, ell } from './dr
 export const SS = 2;           // pixels per world unit for small shapes
 const SS_FINE = 2.5;           // for survivors, whose portraits are shown large
 export const FRAMES = 10;
-export const V_NORMAL = 0, V_FLASH = 1, V_FROZEN = 2;
+/** Attack sheets: the first half pulls back, the second half strikes and recovers. */
+const POSES = [-0.3, -0.62, -0.88, -1, 1, 0.9, 0.5, 0.18];
+export const POSE_HALF = POSES.length / 2;
+export const V_FLASH = 1, V_FROZEN = 2;
 
 const PROBE = 4;
 /** The box, in cell pixels, that any of the drawings touches. */
@@ -35,17 +38,21 @@ function boundsOf(cells, px) {
  * Cells hold only the part of the art that is ever painted, which halves both memory
  * and the pixels a crowd costs. Use `drawCell`, which knows the offsets.
  */
-function bakeSheet(art, { ss = SS_FINE, outline = 1.25, variants = 3, args = [] } = {}) {
+/** Yields after every cell so it can be spread over frames; `now` runs it in one go. */
+function* bakeSheet(art, { ss = SS_FINE, outline = 1.25, variants = 3, args = [], attack = false } = {}) {
+    const n = attack ? POSES.length : FRAMES;
     const px = Math.ceil(art.size * ss), cells = [];
-    for (let flip = 0; flip < 2; flip++) for (let f = 0; f < FRAMES; f++) {
-        const t = f / FRAMES;
-        cells.push(bakeFigure(art.size, ss, (x) => art.body(x, t, ...args), art.glow && ((x) => art.glow(x, t, ...args)), { outline, flip: !!flip, model: true }));
+    for (let flip = 0; flip < 2; flip++) for (let f = 0; f < n; f++) {
+        const t = attack ? 0.1 : f / FRAMES, a = attack ? POSES[f] : 0;
+        const draw = (fn) => fn && ((x) => { if (a) art.pose(x, a); art[fn](x, t, ...args, a); });
+        cells.push(bakeFigure(art.size, ss, draw('body'), art.glow && draw('glow'), { outline, flip: !!flip, model: true }));
+        yield;
     }
-    const b = boundsOf(cells, px), sheet = canvas(b.cw * FRAMES, b.ch * variants * 2), c = sheet.getContext('2d');
+    const b = boundsOf(cells, px), sheet = canvas(b.cw * n, b.ch * variants * 2), c = sheet.getContext('2d');
     const put = (img, f, row) => c.drawImage(img, b.cx, b.cy, b.cw, b.ch, f * b.cw, row * b.ch, b.cw, b.ch);
     const tint = (img, f, row, mode, a) => { c.globalCompositeOperation = mode; c.globalAlpha = a; put(img, f, row); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; };
     cells.forEach((img, i) => {
-        const f = i % FRAMES, flip = (i / FRAMES) | 0;
+        const f = i % n, flip = (i / n) | 0;
         put(img, f, flip);
         // Hit flash: mostly white, but the creature stays readable under rapid fire.
         if (variants > 1) { put(img, f, 2 + flip); const w = silhouette(img, '#ffffff'); tint(w, f, 2 + flip, 'overlay', 1); tint(w, f, 2 + flip, 'source-over', 0.38); }
@@ -54,6 +61,8 @@ function bakeSheet(art, { ss = SS_FINE, outline = 1.25, variants = 3, args = [] 
     });
     return { img: sheet, px, size: art.size, variants, ...b };
 }
+
+const now = (gen) => { let r; do r = gen.next(); while (!r.done); return r.value; };
 
 /** `enemies[id]` is a list of looks; pick one with `enemySheet`. */
 export const sheets = { enemies: {}, heroes: {}, guns: {}, glows: new Map() };
@@ -65,19 +74,31 @@ export const enemySheet = (e) => { const s = sheets.enemies[e.def.id]; return s[
  * oversized art for every sprite costs more than twice as much as drawing it 1:1.
  */
 export async function bakeAll(ppu, onProgress) {
-    const jobs = [], ss = Math.min(2.5, Math.max(1.25, ppu));
+    const jobs = [], later = [], ss = Math.min(2.5, Math.max(1.25, ppu));
     for (const id in CREATURES) {
         const art = CREATURES[id], opts = BOSSES[id] ? { ss: Math.min(SS, ss), outline: 2.2, variants: 2 } : { ss };
-        for (let look = 0; look < (art.looks || 1); look++) jobs.push(() => { (sheets.enemies[id] ||= [])[look] = bakeSheet(art, { ...opts, args: [look] }); });
+        for (let look = 0; look < (art.looks || 1); look++) jobs.push(() => { (sheets.enemies[id] ||= [])[look] = now(bakeSheet(art, { ...opts, args: [look] })); });
+        if (art.pose) for (let look = 0; look < (art.looks || 1); look++) later.push([id, look, () => bakeSheet(art, { ...opts, variants: 2, attack: true, args: [look] })]);
     }
     for (const id in HEROES) {
         const art = heroArt(HEROES[id].look);
-        jobs.push(() => { sheets.heroes[id] = { walk: bakeSheet(art, { variants: 2, args: [true] }), idle: bakeSheet(art, { variants: 2, args: [false] }) }; });
+        jobs.push(() => { sheets.heroes[id] = { walk: now(bakeSheet(art, { variants: 2, args: [true] })), idle: now(bakeSheet(art, { variants: 2, args: [false] })) }; });
     }
     for (let i = 0; i < jobs.length; i++) {
         jobs[i]();
         onProgress?.((i + 1) / jobs.length);
         await new Promise((r) => setTimeout(r));
+    }
+    return later;
+}
+
+/** Attack poses are baked a cell at a time behind the title screen; until one is ready the walk cycle stands in. */
+export async function bakeAttacks(later) {
+    for (const [id, look, make] of later) {
+        const gen = make();
+        let r;
+        while (!(r = gen.next()).done) await new Promise((ok) => setTimeout(ok, 12));
+        sheets.enemies[id][look].attack = r.value;
     }
 }
 

@@ -131,6 +131,9 @@ export function leg(c, x, y, t, ph, { ground, stride = 5, lift = 4, w = [3, 2.6,
     return [fx, fy];
 }
 
+/** Swing a group of parts around a joint. */
+export function pivot(c, x, y, ang, fn) { c.save(); c.translate(x, y); c.rotate(ang); c.translate(-x, -y); fn(); c.restore(); }
+
 /** Hand or claw: a palm with splayed fingers. */
 export function hand(c, x, y, r, ang, color, n = 3, claw = null) {
     for (let i = 0; i < n; i++) {

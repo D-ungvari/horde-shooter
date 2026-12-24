@@ -3,7 +3,7 @@ import { TAU, lerp, clamp } from '../core/math.js';
 import { Fx } from './fx.js';
 import { AutoScale } from './autoscale.js';
 import { Lighting } from './lighting.js';
-import { sheets, enemySheet, drawCell, gunSprite, glow, shape, FRAMES, V_FLASH, V_FROZEN } from './sprites.js';
+import { sheets, enemySheet, drawCell, gunSprite, glow, shape, FRAMES, POSE_HALF, V_FLASH, V_FROZEN } from './sprites.js';
 import { bakeGround, bakeProps, forProps, GROUND_UNITS } from './scenery.js';
 import { AFFIXES } from '../data/enemies.js';
 import { getIcon } from './icons.js';
@@ -205,16 +205,26 @@ export class Renderer {
     }
 
     drawEnemy(e, T) {
-        const { c } = this, def = e.def, sh = enemySheet(e);
+        const { c } = this, def = e.def;
+        let sh = enemySheet(e);
         let s = (e.r / def.r) * sh.size, lift = 0;
         if (e.spawnT > 0) { const k = 1 - e.spawnT / 0.3; s *= k < 0.7 ? k * 1.55 : 1.085 - (k - 0.7) * 0.28; lift = (1 - k) * 8; }
         const cycle = def.boss ? e.age * 0.9 : e.phase * 0.16 + e.age * (e.freeze > 0 ? 0 : e.speed / (def.r * 4.4));
-        const f = Math.floor((cycle % 1 + 1) % 1 * FRAMES) % FRAMES;
+        let f = Math.floor((cycle % 1 + 1) % 1 * FRAMES) % FRAMES, shiver = 0;
+        const acting = sh.attack && (e.freeze <= 0 || def.boss) && (e.wind > 0 || e.strike > 0);
+        if (acting) {
+            sh = sh.attack;
+            if (e.wind > 0) { // pull back quickly, then hold, trembling, until the blow
+                const k = (e.windMax - e.wind) / Math.min(0.4, e.windMax * 0.7);
+                f = Math.min(POSE_HALF - 1, Math.floor(k * POSE_HALF));
+                if (k > 1) shiver = Math.sin(T * 75) * Math.min(2.2, e.r * 0.05);
+            } else f = POSE_HALF + Math.min(POSE_HALF - 1, Math.floor((1 - e.strike / e.strikeMax) * POSE_HALF));
+        }
         const variant = e.flash > 0.03 ? V_FLASH : e.freeze > 0 && sh.variants > V_FROZEN ? V_FROZEN : 0;
         const row = variant * 2 + (Math.abs(e.ang) > Math.PI / 2 ? 1 : 0);
-        let x = e.dx, y = e.dy + lift, ww = s, hh = s;
+        let x = e.dx + shiver, y = e.dy + lift, ww = s, hh = s;
         if (e.flash > 0) { const q = e.flash / 0.09; ww *= 1 + 0.13 * q; hh *= 1 - 0.1 * q; }
-        if (e.state === 'windup' || e.state === 'fuse') { const q = 1 + 0.09 * Math.sin(T * 40); ww *= q; hh *= q; }
+        if (e.state === 'fuse') { const q = 1 + 0.09 * Math.sin(T * 40); ww *= q; hh *= q; }
         if (e.elite) {
             const r = e.r * 2.5;
             c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6 + 0.15 * Math.sin(T * 6);

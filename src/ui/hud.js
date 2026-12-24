@@ -12,6 +12,7 @@ export class Hud {
     constructor(root, app) {
         this.root = root; this.app = app;
         this.cache = {};
+        this.fpsT = this.fpsN = this.fpsMax = 0;
         const e = this.el = {};
         root.append(
             h('div.xp', e.xp = h('i'), e.level = h('b')),
@@ -23,6 +24,7 @@ export class Hud {
             h('div.tally', h('p', e.kills = h('b'), ' kills'), h('p.gold', icon('coin'), e.gold = h('b')), e.map = h('canvas', { width: MAP * 2, height: MAP * 2 })),
             e.chain = h('div.chain', { hidden: true }, e.chainN = h('b'), e.chainL = h('span', 'chain')),
             e.streak = h('div.streak', { hidden: true }, e.streakN = h('b'), ' kills untouched'),
+            e.fps = h('div.fps', { hidden: true }),
             e.banner = h('div.banner', { hidden: true }),
             e.found = h('div.found', { hidden: true }),
             e.pause = h('button.pausebtn', { 'aria-label': 'Pause', onclick: () => app.pause() }, h('i'), h('i')),
@@ -66,6 +68,17 @@ export class Hud {
         else if (ev.type === 'pickup' && LABEL[ev.a]) this.banner(LABEL[ev.a], null, 'pick', 1.3);
         else if (ev.type === 'affix' && !this.met.has(ev.a)) { this.met.add(ev.a); this.queue.push(ev.a); }
         else if (ev.type === 'revive') this.banner('Last stand', 'You get one', 'win', 2.4);
+    }
+
+    /** Real frames per second, the slowest frame in the last second, and the resolution in use. */
+    frame(dt, scale) {
+        const on = this.app.settings.fps, el = this.el.fps;
+        if (el.hidden === on) el.hidden = !on;
+        if (!on || dt > 0.5) return;
+        this.fpsT += dt; this.fpsN++; this.fpsMax = Math.max(this.fpsMax, dt);
+        if (this.fpsT < 1) return;
+        el.textContent = `${Math.round(this.fpsN / this.fpsT)} fps, slowest ${Math.round(this.fpsMax * 1000)} ms, ${Math.round(scale * 100)}% resolution`;
+        this.fpsT = this.fpsN = this.fpsMax = 0;
     }
 
     update(w, dt) {
